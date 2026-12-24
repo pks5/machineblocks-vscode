@@ -1,0 +1,119 @@
+{
+  "name": "machineblocks-vscode",
+  "displayName": "MachineBlocks",
+  "description": "MachineBlocks add-on for BlockML: compiles Blocks to OpenSCAD on save and previews them in 3D with STL and 3MF export.",
+  "version": "0.1.0",
+  "publisher": "machineblocks",
+  "license": "Apache-2.0",
+  "private": true,
+  "main": "./out/extension.js",
+  "engines": {
+    "node": ">=20",
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "extensionDependencies": [
+    "blockml.blockml"
+  ],
+  "activationEvents": [
+    "onLanguage:bml"
+  ],
+  "blockml": {
+    "library": "./blocks/com/machineblocks/vscode/Library.bml"
+  },
+  "contributes": {
+    "configuration": {
+      "title": "MachineBlocks",
+      "properties": {
+        "machineblocks.compileOnSave": {
+          "type": "boolean",
+          "default": true,
+          "description": "Compile MachineBlocks BML files to OpenSCAD (.scad) and preset (.json) files when they are saved."
+        }
+      }
+    },
+    "blockmlPreviews": [
+      {
+        "id": "machineblocks.model",
+        "displayName": "MachineBlocks 3D",
+        "baseTypes": [
+          "com.machineblocks.bml.core.Block",
+          "com.machineblocks.bml.core.Set"
+        ],
+        "excludeTypes": [
+          "com.machineblocks.bml.core.BlockPresets",
+          "com.machineblocks.bml.core.ConfigSet"
+        ],
+        "script": "./media/preview.js",
+        "style": "./media/preview.css",
+        "actions": [
+          {
+            "id": "downloadStl",
+            "title": "Download STL",
+            "icon": "$(cloud-download)"
+          },
+          {
+            "id": "download3mf",
+            "title": "Download 3MF",
+            "icon": "$(cloud-download)"
+          }
+        ]
+      },
+      {
+        "id": "machineblocks.presets",
+        "displayName": "MachineBlocks Presets",
+        "baseTypes": [
+          "com.machineblocks.bml.core.BlockPresets"
+        ],
+        "script": "./media/preview.js",
+        "style": "./media/preview.css",
+        "actions": [
+          {
+            "id": "downloadStl",
+            "title": "Download STL",
+            "icon": "$(cloud-download)"
+          },
+          {
+            "id": "download3mf",
+            "title": "Download 3MF",
+            "icon": "$(cloud-download)"
+          }
+        ]
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc -p .",
+    "vscode:prepublish": "npm run typecheck && node scripts/build.mjs --production",
+    "validate": "blockml validate",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "dependencies": {
+    "@blockml/core": "^1.4.7",
+    "@machineblocks/cli": "^0.3.6"
+  },
+  "devDependencies": {
+    "@blockml/cli": "^0.9.24",
+    "@blockml/parser": "^0.9.24",
+    "@machineblocks/scad-react": "^0.1.2",
+    "@machineblocks/scad-renderer": "^0.1.2",
+    "@machineblocks/scad-renderer-wasm": "^0.1.2",
+    "@types/node": "^20.19.43",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/vscode": "~1.85.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}

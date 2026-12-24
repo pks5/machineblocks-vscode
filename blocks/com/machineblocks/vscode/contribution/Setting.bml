@@ -1,0 +1,37 @@
+<contrib:Setting xmlns="http://blockml.org/bml"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A user setting of the add-on
+  </is>
+  <documentation>
+    One property under contributes.configuration.properties in the add-on package.json.
+  </documentation>
+  <properties>
+    <key type="type:Text">
+      <documentation>
+        Full setting key including the machineblocks section prefix.
+      </documentation>
+    </key>
+    <valueKind type="type:Text">
+      <documentation>
+        JSON schema type of the setting (boolean, string, integer, number).
+      </documentation>
+    </valueKind>
+    <defaultValue type="type:Text">
+      <documentation>
+        Default value as text, parsed according to valueKind.
+      </documentation>
+    </defaultValue>
+    <description type="type:Text">
+      <documentation>
+        Description shown in the Settings UI.
+      </documentation>
+    </description>
+  </properties>
+</contrib:Setting>

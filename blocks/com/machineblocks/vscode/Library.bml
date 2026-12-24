@@ -1,0 +1,40 @@
+<vscode:Library xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:blockml="org.blockml.bml"
+  xmlns:mb="com.machineblocks.bml"
+  xmlns:renderer="com.machineblocks.scad.renderer"
+  xmlns:react="com.machineblocks.scad.react"
+  xmlns:wasm="com.machineblocks.scad.renderer.wasm"
+  xmlns:core="org.blockml.bml.core">
+
+  <baseType>
+    core:BlockLibrary
+  </baseType>
+  <is>
+    The library of the MachineBlocks VS Code add-on
+  </is>
+  <version>
+    0.1.0
+  </version>
+  <documentation>
+    Models the MachineBlocks add-on for the BlockML VS Code extension: its manifest, compiling on
+    save, the preview payloads and the shipped OpenSCAD runtime. It depends on the BlockML core,
+    MachineBlocks core and the scad renderer libraries whose types it previews and uses.
+  </documentation>
+  <aggregations>
+    <readMe override="true" type="core:ReadMe">
+      <composition>
+        <vscode:README />
+      </composition>
+    </readMe>
+    <dependencies override="true" type="core:BlockLibrary[]">
+      <composition>
+        <blockml:Library />
+        <mb:Library />
+        <renderer:Library />
+        <react:Library />
+        <wasm:Library />
+      </composition>
+    </dependencies>
+  </aggregations>
+</vscode:Library>

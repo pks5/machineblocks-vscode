@@ -1,0 +1,64 @@
+<contrib:PreviewRenderer xmlns="http://blockml.org/bml"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A renderer the add-on contributes to the BlockML preview
+  </is>
+  <documentation>
+    One entry of contributes.blockmlPreviews in the add-on package.json. Mirrors
+    org.blockml.bml.vscode.contribution.PreviewRenderer of the BlockML extension (blockml.blockml),
+    whose library is not published as an npm package.
+
+    The BlockML extension selects the most specific matching renderer: the Block itself, then the
+    nearest base type, then contracts. A renderer matches when one of its baseTypes is the Block,
+    one of its base types, or one of its contracts, and none of its excludeTypes is. Generic base
+    types arrive as their plain FQN, for example com.machineblocks.bml.core.BlockPresets.
+
+    rendererId is also the id under which the add-on registers its host provider
+    (registerPreviewProvider) and its webview renderer (blockml.preview.registerRenderer).
+  </documentation>
+  <properties>
+    <rendererId type="type:Text">
+      <documentation>
+        Globally unique renderer id, prefixed with machineblocks.
+      </documentation>
+    </rendererId>
+    <displayName type="type:Text">
+      <documentation>
+        Renderer name shown in the preview tab title and the renderer picker.
+      </documentation>
+    </displayName>
+    <script type="type:FilePath">
+      <documentation>
+        Webview script relative to the add-on root.
+      </documentation>
+    </script>
+    <style type="type:FilePath">
+      <documentation>
+        Optional stylesheet relative to the add-on root.
+      </documentation>
+    </style>
+  </properties>
+  <aggregations>
+    <baseTypes type="type:TextEntity[]">
+      <documentation>
+        Block FQNs this renderer supports.
+      </documentation>
+    </baseTypes>
+    <excludeTypes type="type:TextEntity[]">
+      <documentation>
+        Block FQNs that disable this renderer, matched like baseTypes.
+      </documentation>
+    </excludeTypes>
+    <actions type="contrib:PreviewAction[]">
+      <documentation>
+        Actions offered through the generic Preview Actions button.
+      </documentation>
+    </actions>
+  </aggregations>
+</contrib:PreviewRenderer>

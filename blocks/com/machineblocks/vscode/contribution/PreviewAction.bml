@@ -1,0 +1,38 @@
+<contrib:PreviewAction xmlns="http://blockml.org/bml"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A renderer-specific action offered by the BlockML preview
+  </is>
+  <documentation>
+    One entry of actions in a contributes.blockmlPreviews renderer. Mirrors
+    org.blockml.bml.vscode.contribution.PreviewAction of the BlockML extension (blockml.blockml),
+    whose library is not published as an npm package and therefore cannot be referenced here.
+
+    The BlockML extension lists the actions behind its generic Preview Actions button. Running an
+    action calls the webview renderer's context.onAction handlers and onDidRunAction of the host
+    provider.
+  </documentation>
+  <properties>
+    <actionId type="type:Text">
+      <documentation>
+        Action id, unique within the renderer (package.json id).
+      </documentation>
+    </actionId>
+    <title type="type:Text">
+      <documentation>
+        Title shown in the action picker.
+      </documentation>
+    </title>
+    <icon type="type:Text">
+      <documentation>
+        Optional codicon, for example $(cloud-download).
+      </documentation>
+    </icon>
+  </properties>
+</contrib:PreviewAction>

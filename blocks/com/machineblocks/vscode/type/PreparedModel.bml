@@ -1,0 +1,52 @@
+<vtype:PreparedModel xmlns="http://blockml.org/bml"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:rtype="com.machineblocks.scad.renderer.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    rtype:CollectedScad
+  </baseType>
+  <is>
+    The prepared payload of the MachineBlocks 3D preview
+  </is>
+  <documentation>
+    <![CDATA[
+    Result of `prepare` of the `machineblocks.model` host provider, delivered to the webview as
+    `data.prepared`. It is the `CollectedScad` of the precompiled `.scad` file of the previewed
+    Block or Set, plus the fields below. File contents are text or plain `Uint8Array` (not
+    Node.js `Buffer`, which webview messages do not deliver as `Uint8Array`); the webview turns
+    any other buffer type it receives back into `Uint8Array` before rendering.
+
+    The preview always renders the `.scad` file written by the compiler; it never compiles in
+    memory. The file is taken from the last `CompileReport` of the BML file; without a report,
+    or when the file is gone, `prepare` compiles once with `write: true`.
+
+    A compiled file imports the generated files of other definitions: the ConfigSet, child
+    types of composites, part types of Sets. A compile of one file or selector does not write
+    them. A `missing` reference under the report's `outDir` is the output of the definition at
+    that FQN path (render target FQN naming and import rules), so `prepare` compiles that FQN
+    with `write: true` and collects again, until no such reference is missing. These compiles
+    belong to the preview's jobs, so they are repeated when a saved Block refreshes it. Missing
+    references outside `outDir` belong to other packages, which must ship their output.
+
+    `files` also contains the MachineBlocks library assets (vscode:LibraryAssets), which the
+    library loads by computed path.
+
+    `prepare` throws instead of returning a payload when the compile fails, when references are
+    `missing`, or when `limitExceeded` is set; the BlockML preview shows the message as a banner.
+    `unresolved` references are passed on and shown as warnings.
+    ]]>
+  </documentation>
+  <properties>
+    <scadPath type="type:FilePath">
+      <documentation>
+        Absolute path of the precompiled .scad entry file.
+      </documentation>
+    </scadPath>
+    <blockName type="type:Text">
+      <documentation>
+        Short name of the previewed Block. Used for export file names and the 3MF title.
+      </documentation>
+    </blockName>
+  </properties>
+</vtype:PreparedModel>

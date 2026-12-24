@@ -1,0 +1,108 @@
+<vscode:OpenScadRuntime xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:wasm="com.machineblocks.scad.renderer.wasm"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The OpenSCAD WebAssembly runtime shipped with the add-on
+  </is>
+  <isnot>
+    Part of the add-on's own code or of any @machineblocks package
+  </isnot>
+  <documentation>
+    <![CDATA[
+    The official, unmodified OpenSCAD WebAssembly build (web variant), the reference build named
+    by `@machineblocks/scad-renderer-wasm`. The add-on ships `openscad.js` and `openscad.wasm`
+    byte-for-byte as they are in the archive and passes their URLs to
+    `createOpenScadWasmRenderer`. The webview computes the URLs relative to the URL of its own
+    script, captured when the script loads.
+
+    ## Licensing
+
+    The combined binary is distributed under GPL-3.0 (OpenSCAD: GPL-2.0-or-later with a CGAL
+    linking exception; CGAL: GPL-3.0-or-later; further components under LGPL, Apache-2.0,
+    MPL-2.0, BSL-1.0 and other licenses, see wasm:LicensingBoundary). The add-on's own code only
+    talks to it through files, arguments and console output. Shipping the files obliges the
+    publisher to provide, in `licenseDirectory`:
+
+    - the license texts (`COPYING` of OpenSCAD at `sourceRevision`, the GPL-3.0 text),
+    - a notice naming source, version and checksums (`NOTICE.md`),
+    - the Corresponding Source or a written offer for it (`SOURCE.md`).
+
+    The upstream build pulls its dependencies from the Docker image `openscad/wasm-base:latest`,
+    which is not pinned to this build. The exact dependency sources therefore cannot be named
+    from the archive alone; this is an open point for the publisher, not something the add-on
+    resolves.
+
+    ## Fonts
+
+    No fonts are shipped. `text()` needs fonts through `baseFiles` and therefore does not render
+    in the preview.
+    ]]>
+  </documentation>
+  <references>
+    <see type="wasm:LicensingBoundary" relation="SeeAlso">
+      Component licenses and host obligations of the runtime.
+    </see>
+  </references>
+  <properties>
+    <version type="type:Text">
+      <value>2025.03.25.wasm24456</value>
+      <documentation>
+        OpenSCAD build version, also embedded in openscad.wasm.
+      </documentation>
+    </version>
+    <archiveUrl type="type:URL">
+      <value>https://files.openscad.org/playground/OpenSCAD-2025.03.25.wasm24456-WebAssembly-web.zip</value>
+      <documentation>
+        Official download of the build. A .sha256, .sha512 and PGP .asc are published next to it.
+      </documentation>
+    </archiveUrl>
+    <archiveSha256 type="type:Text">
+      <value>0968af31b9c9b3bba68d9031de1695ccae51c32231a1aab4ef27b18c86379f3b</value>
+      <documentation>
+        SHA-256 of the archive; equals the published .sha256.
+      </documentation>
+    </archiveSha256>
+    <scriptSha256 type="type:Text">
+      <value>904a47f29e63afb597bedef747da3b457d8ea17cc793c462c6c8b444e918a62e</value>
+      <documentation>
+        SHA-256 of openscad.js as extracted from the archive.
+      </documentation>
+    </scriptSha256>
+    <wasmSha256 type="type:Text">
+      <value>f72ce246c02c0e501990837102be383326b153fd761774ebfacce5c80c5ecf26</value>
+      <documentation>
+        SHA-256 of openscad.wasm as extracted from the archive.
+      </documentation>
+    </wasmSha256>
+    <sourceRevision type="type:Text">
+      <value>ce5039f8a9545ad5a8cf197b3ca11c0939bc67f1</value>
+      <documentation>
+        Commit of github.com/openscad/openscad the build reports (git ce5039f8a).
+      </documentation>
+    </sourceRevision>
+    <scriptPath type="type:FilePath">
+      <value>./media/openscad/openscad.js</value>
+      <documentation>
+        Location of the loader in the add-on package.
+      </documentation>
+    </scriptPath>
+    <wasmPath type="type:FilePath">
+      <value>./media/openscad/openscad.wasm</value>
+      <documentation>
+        Location of the WebAssembly binary in the add-on package.
+      </documentation>
+    </wasmPath>
+    <licenseDirectory type="type:FilePath">
+      <value>./media/openscad</value>
+      <documentation>
+        Directory with COPYING, GPL-3.0.txt, NOTICE.md and SOURCE.md.
+      </documentation>
+    </licenseDirectory>
+  </properties>
+</vscode:OpenScadRuntime>

@@ -1,0 +1,66 @@
+<vscode:PlatformGaps xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    Gaps in the packages the MachineBlocks add-on builds on
+  </is>
+  <summary>
+    Capabilities the add-on would need from blockml-vscode, scad-react and @machineblocks/cli.
+    The add-on does not work around them; each entry names the package, the gap and its effect.
+  </summary>
+  <documentation>
+    <![CDATA[
+    ## blockml-vscode (preview API version 1)
+
+    - `PreviewProvider.prepare(model, token)` receives no `PreviewHandle`, and providers are not
+      told when a preview closes. The add-on learns previews in `prepare`, attaches the handle when
+      the webview posts `attach`, and forgets a preview when it posts `detach` or when a refresh no
+      longer reaches `prepare`. If `prepare` fails, no webview renderer runs, so the add-on cannot
+      attach that preview until it renders once.
+    - The API types and the `org.blockml.bml.vscode` library are not published on npm. The add-on
+      keeps a types-only copy (`src/blockmlApi.ts`) and mirrors the manifest vocabulary in
+      `contribution.*`.
+
+    ## @machineblocks/scad-react
+
+    - `ScadPreview` exposes no camera state (only `resetCamera`). The camera survives re-renders
+      within one webview (`preserveCamera`) but not a reload of the webview.
+
+    ## @machineblocks/cli
+
+    - `compile` takes one file or selector per call and bootstraps the model each time
+      (about 2 s for the test project), synchronously for about 1.1 s. The add-on therefore runs
+      it in a worker thread and recompiles dependent previews one after another.
+    - The package is ESM-only and requires Node.js 20; VS Code 1.85 ships Node.js 18. The add-on
+      works only with VS Code versions whose extension host runs Node.js 20 or newer.
+    - A `CompileReport` does not list the generated files the written `.scad` imports (ConfigSet,
+      child and part types), and a compile of one file does not write them. The add-on derives
+      them from missing references and the documented FQN output layout and compiles each one
+      separately (vtype:PreparedModel), about 2 s per definition on first preview.
+
+    ## @machineblocks/core
+
+    - The package does not declare which files its SCAD library loads by computed `import()`
+      paths (the SVGs in `pattern/`). The add-on supplies that directory (vscode:LibraryAssets).
+
+    ## @machineblocks/scad-renderer
+
+    - A run fails as soon as OpenSCAD reports an error. OpenSCAD reports a missing `import()`
+      file as an error but still renders without it; there is no option to render anyway.
+
+    ## OpenSCAD runtime
+
+    - No fonts are shipped, so `text()` does not render.
+    - The source of the statically linked libraries is not pinned (see vscode:OpenScadRuntime).
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:OpenScadRuntime" relation="SeeAlso">
+      Licensing and source open points of the runtime.
+    </see>
+  </references>
+</vscode:PlatformGaps>

@@ -1,0 +1,43 @@
+<vscode:README xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core">
+
+  <baseType>
+    core:ReadMe
+  </baseType>
+  <is>
+    Reading entry for the MachineBlocks VS Code add-on library
+  </is>
+  <documentation>
+    <![CDATA[
+    `machineblocks-vscode` is a lightweight add-on to the BlockML VS Code extension
+    (`blockml.blockml`). It starts no language server and contributes no preview commands or
+    menus; it plugs MachineBlocks into the BlockML preview API (version 1).
+
+    - `MachineBlocksExtension` — identity and contributions; SSOT for `package.json`.
+    - `CompileOnSave` — compiles saved Blocks and Sets to `.scad`/`.json` with
+      `@machineblocks/cli` and refreshes affected previews.
+    - `contribution.PreviewRenderer`, `contribution.PreviewAction`, `contribution.Setting` — the
+      manifest vocabulary.
+    - `type.PreparedModel`, `type.PreparedPresets` — what the host providers hand to the webview.
+    - `OpenScadRuntime` — the shipped OpenSCAD WebAssembly runtime and its GPL obligations.
+    - `LibraryAssets` — the MachineBlocks library files the previews supply to OpenSCAD.
+    - `PlatformGaps` — what the add-on needs from other packages and does not work around.
+
+    Companions: `package.json` (manifest), `src/` (TypeScript host and webview), `media/`
+    (built webview bundle and OpenSCAD runtime), `test/` (Vitest, including a parity test
+    between this model and `package.json`).
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:MachineBlocksExtension" relation="ReadFirst">
+      What the add-on contributes.
+    </see>
+    <see type="vscode:CompileOnSave" relation="ReadNext">
+      How compiled output is kept current.
+    </see>
+    <see type="vscode:PlatformGaps" relation="SeeAlso">
+      Known gaps in the packages the add-on builds on.
+    </see>
+  </references>
+</vscode:README>

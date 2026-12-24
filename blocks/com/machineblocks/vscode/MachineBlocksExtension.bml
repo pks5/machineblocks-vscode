@@ -1,0 +1,192 @@
+<vscode:MachineBlocksExtension xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The MachineBlocks add-on for the BlockML VS Code extension
+  </is>
+  <isnot>
+    A language server, or a provider of preview commands and menus
+  </isnot>
+  <documentation>
+    <![CDATA[
+    SSOT for the identity and the contributions in the add-on `package.json`; a parity test keeps
+    both in sync.
+
+    The add-on depends on the BlockML extension (`blockml.blockml`), which owns the language
+    server, the preview webview, its commands, menus, refresh and error banners. The add-on
+    contributes:
+
+    - two preview renderers sharing one webview bundle (`./media/preview.js`), which calls
+      `blockml.preview.registerRenderer` for both ids, and one host provider per renderer;
+    - compiling on save (vscode:CompileOnSave) with its setting;
+    - the OpenSCAD runtime (vscode:OpenScadRuntime) for the webview.
+
+    `machineblocks.model` previews Blocks and Sets as a rotatable 3D model of their precompiled
+    `.scad` file. `machineblocks.presets` previews `BlockPresets(T)` catalogs: it renders T with
+    the compiled preset file and lets the user pick a parameter set. ConfigSets have no renderer
+    of their own; the generic Block Overview of the BlockML extension applies.
+
+    The host provider payloads are vtype:PreparedModel and vtype:PreparedPresets.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:CompileOnSave" relation="Requires">
+      Compiled output the previews render.
+    </see>
+    <see type="vscode:OpenScadRuntime" relation="Requires">
+      Runtime used by the webview renderer.
+    </see>
+  </references>
+  <properties>
+    <publisher type="type:Text">
+      <value>machineblocks</value>
+      <documentation>
+        Publisher id. Full extension id is publisher.name.
+      </documentation>
+    </publisher>
+    <name type="type:Text">
+      <value>machineblocks-vscode</value>
+      <documentation>
+        Extension name.
+      </documentation>
+    </name>
+    <displayName type="type:Text">
+      <value>MachineBlocks</value>
+      <documentation>
+        Title in the Extensions view.
+      </documentation>
+    </displayName>
+    <description type="type:Text">
+      <value>MachineBlocks add-on for BlockML: compiles Blocks to OpenSCAD on save and previews them in 3D with STL and 3MF export.</value>
+      <documentation>
+        Marketplace description.
+      </documentation>
+    </description>
+    <version type="type:Version">
+      <value>0.1.0</value>
+      <documentation>
+        Extension package version.
+      </documentation>
+    </version>
+    <enginesVscode type="type:Text">
+      <value>^1.85.0</value>
+      <documentation>
+        VS Code engine range, the same as the BlockML extension.
+      </documentation>
+    </enginesVscode>
+    <main type="type:FilePath">
+      <value>./out/extension.js</value>
+      <documentation>
+        Bundled extension host entry.
+      </documentation>
+    </main>
+    <license type="type:Text">
+      <value>Apache-2.0</value>
+      <documentation>
+        License of the add-on's own code. The shipped OpenSCAD runtime keeps its GPL license.
+      </documentation>
+    </license>
+  </properties>
+  <aggregations>
+    <extensionDependencies type="type:TextEntity[]">
+      <composition>
+        <type:TextEntity value="blockml.blockml" />
+      </composition>
+      <documentation>
+        Extensions that must be installed and are activated first.
+      </documentation>
+    </extensionDependencies>
+    <categories type="type:TextEntity[]">
+      <composition>
+        <type:TextEntity value="Visualization" />
+        <type:TextEntity value="Other" />
+      </composition>
+      <documentation>
+        Marketplace categories.
+      </documentation>
+    </categories>
+    <activationEvents type="type:TextEntity[]">
+      <composition>
+        <type:TextEntity value="onLanguage:bml" />
+      </composition>
+      <documentation>
+        Activation for compiling on save. The BlockML extension activates the add-on itself
+        before it calls prepare or runs an action.
+      </documentation>
+    </activationEvents>
+    <settings type="contrib:Setting[]">
+      <composition>
+        <contrib:Setting bml:id="compileOnSave">
+          <key>machineblocks.compileOnSave</key>
+          <valueKind>boolean</valueKind>
+          <defaultValue>true</defaultValue>
+          <description>Compile MachineBlocks BML files to OpenSCAD (.scad) and preset (.json) files when they are saved.</description>
+        </contrib:Setting>
+      </composition>
+      <documentation>
+        contributes.configuration.properties.
+      </documentation>
+    </settings>
+    <renderers type="contrib:PreviewRenderer[]">
+      <composition>
+        <contrib:PreviewRenderer bml:id="modelRenderer">
+          <rendererId>machineblocks.model</rendererId>
+          <displayName>MachineBlocks 3D</displayName>
+          <script>./media/preview.js</script>
+          <style>./media/preview.css</style>
+          <baseTypes>
+            <type:TextEntity value="com.machineblocks.bml.core.Block" />
+            <type:TextEntity value="com.machineblocks.bml.core.Set" />
+          </baseTypes>
+          <excludeTypes>
+            <type:TextEntity value="com.machineblocks.bml.core.BlockPresets" />
+            <type:TextEntity value="com.machineblocks.bml.core.ConfigSet" />
+          </excludeTypes>
+          <actions>
+            <contrib:PreviewAction bml:id="modelDownloadStl">
+              <actionId>downloadStl</actionId>
+              <title>Download STL</title>
+              <icon>$(cloud-download)</icon>
+            </contrib:PreviewAction>
+            <contrib:PreviewAction bml:id="modelDownload3mf">
+              <actionId>download3mf</actionId>
+              <title>Download 3MF</title>
+              <icon>$(cloud-download)</icon>
+            </contrib:PreviewAction>
+          </actions>
+        </contrib:PreviewRenderer>
+        <contrib:PreviewRenderer bml:id="presetsRenderer">
+          <rendererId>machineblocks.presets</rendererId>
+          <displayName>MachineBlocks Presets</displayName>
+          <script>./media/preview.js</script>
+          <style>./media/preview.css</style>
+          <baseTypes>
+            <type:TextEntity value="com.machineblocks.bml.core.BlockPresets" />
+          </baseTypes>
+          <actions>
+            <contrib:PreviewAction bml:id="presetsDownloadStl">
+              <actionId>downloadStl</actionId>
+              <title>Download STL</title>
+              <icon>$(cloud-download)</icon>
+            </contrib:PreviewAction>
+            <contrib:PreviewAction bml:id="presetsDownload3mf">
+              <actionId>download3mf</actionId>
+              <title>Download 3MF</title>
+              <icon>$(cloud-download)</icon>
+            </contrib:PreviewAction>
+          </actions>
+        </contrib:PreviewRenderer>
+      </composition>
+      <documentation>
+        contributes.blockmlPreviews.
+      </documentation>
+    </renderers>
+  </aggregations>
+</vscode:MachineBlocksExtension>

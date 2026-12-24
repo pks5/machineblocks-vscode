@@ -1,0 +1,9 @@
+node_modules/
+out/
+coverage/
+media/preview.js
+media/preview.css
+**/*.map
+**/*.vsix
+.blockml/
+.DS_Store

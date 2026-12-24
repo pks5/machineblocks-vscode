@@ -1,0 +1,52 @@
+<vtype:PreparedPresets xmlns="http://blockml.org/bml"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    vtype:PreparedModel
+  </baseType>
+  <is>
+    The prepared payload of the MachineBlocks Presets preview
+  </is>
+  <documentation>
+    <![CDATA[
+    Result of `prepare` of the `machineblocks.presets` host provider for a
+    `com.machineblocks.bml.core.BlockPresets(T)` catalog.
+
+    - T is `document.block.baseTypeExpression.typeArguments[0]` of the BlockModel, a named type
+      reference. A catalog that binds T through an intermediate generic has no type argument
+      there; `prepare` then fails with a message instead of guessing.
+    - The inherited `CollectedScad` fields and `scadPath` describe the precompiled `.scad` of T,
+      ensured with `compile({ selector: T, write: true })`. `blockName` is the short name of T.
+    - The preset file is the `.json` the compiler writes for the catalog at the path of T
+      (next to T's `.scad`), taken from the catalog's own `CompileReport`.
+
+    The webview renders T with `presetFile` and the selected `presetName`; exports use the model
+    of the selected preset.
+    ]]>
+  </documentation>
+  <properties>
+    <targetFqn type="type:Text">
+      <documentation>
+        FQN of T.
+      </documentation>
+    </targetFqn>
+    <presetFile type="type:Text">
+      <documentation>
+        Text of the compiled OpenSCAD Customizer parameter file.
+      </documentation>
+    </presetFile>
+    <presetFilePath type="type:FilePath">
+      <documentation>
+        Absolute path of the compiled parameter file.
+      </documentation>
+    </presetFilePath>
+  </properties>
+  <aggregations>
+    <parameterSets type="type:TextEntity[]">
+      <documentation>
+        Names of the parameter sets in presetFile, in file order. Values for presetName.
+      </documentation>
+    </parameterSets>
+  </aggregations>
+</vtype:PreparedPresets>

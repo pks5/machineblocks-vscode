@@ -1,0 +1,52 @@
+<vscode:LibraryAssets xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    The asset files of the MachineBlocks SCAD library that the previews supply to OpenSCAD
+  </is>
+  <isnot>
+    A list of everything a model may import; only the MachineBlocks library assets are supplied
+  </isnot>
+  <documentation>
+    <![CDATA[
+    The MachineBlocks V3 SCAD library imports SVG files (stud icons, surface patterns) with
+    `import(file)` where `file` is computed, for example `"../../pattern/bolt-solid-full.svg"`
+    relative to `lib/shape/svg3d.scad`. The file collector does not follow computed references; it
+    reports them as `unresolved` with reason `dynamic`. The renderer fails every run that reports
+    an error, and OpenSCAD reports a missing import file as an error, so a model that uses the
+    library would never render.
+
+    The host supplies such files (renderer hosting requirements). When the collected files include
+    files of the package `packageName`, `prepare` adds every file of that package's
+    `assetDirectory` to the payload's `files` and `realPaths`, at the virtual path that keeps
+    their position relative to the collected library files. The package root is the nearest
+    directory above a collected file whose `package.json` has the name `packageName`. The
+    `unresolved` references with reason `dynamic` in that package's files are removed from the
+    payload, because the supplied assets cover them; the preview does not list them as warnings.
+
+    Gaps: `@machineblocks/core` does not declare which files its library loads by computed path,
+    and the renderer has no option to tolerate a missing import file the way OpenSCAD itself
+    does (see vscode:PlatformGaps).
+    ]]>
+  </documentation>
+  <properties>
+    <packageName type="type:Text">
+      <value>@machineblocks/core</value>
+      <documentation>
+        npm name of the package that ships the SCAD library and its assets.
+      </documentation>
+    </packageName>
+    <assetDirectory type="type:Text">
+      <value>pattern</value>
+      <documentation>
+        Directory below the package root whose files are supplied, as listed in the package's
+        `files`.
+      </documentation>
+    </assetDirectory>
+  </properties>
+</vscode:LibraryAssets>
