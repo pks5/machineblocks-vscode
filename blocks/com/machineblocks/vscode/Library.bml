@@ -36,5 +36,10 @@
         <wasm:Library />
       </composition>
     </dependencies>
+    <todos override="true">
+      <composition>
+        <vscode:TODOS />
+      </composition>
+    </todos>
   </aggregations>
 </vscode:Library>

@@ -90,6 +90,7 @@
     "watch": "node scripts/build.mjs --watch",
     "typecheck": "tsc -p .",
     "vscode:prepublish": "npm run typecheck && node scripts/build.mjs --production",
+    "package": "npx --yes @vscode/vsce package",
     "validate": "blockml validate",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage"

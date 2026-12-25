@@ -1,0 +1,88 @@
+<!--MachineBlocks VS Code add-on — open todos
+
+  FQN: com.machineblocks.vscode.TODOS-->
+<vscode:TODOS xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:bml="org.blockml.bml.annotation.BmlAnnotation"
+  xmlns:core="org.blockml.bml.core">
+
+  <baseType>
+    core:Todos
+  </baseType>
+  <is>
+    The open todos of the MachineBlocks VS Code add-on
+  </is>
+  <documentation>
+    Concrete Todos block for the add-on library. Library.bml points here via the optional todos
+    aggregation. Gaps in other packages are described in vscode:PlatformGaps; the todos below
+    name what the add-on itself still has to do, including follow-ups once those gaps are closed.
+  </documentation>
+  <references>
+    <see type="core:Todos" relation="Extends">
+      Base type for library todo lists.
+    </see>
+    <see type="vscode:PlatformGaps" relation="SeeAlso">
+      Gaps in the packages the add-on builds on.
+    </see>
+  </references>
+  <aggregations>
+    <todos override="true">
+      <composition>
+        <core:Todos.Todo bml:id="shrinkVsix">
+          <summary><![CDATA[Shrink the VSIX by bundling @machineblocks/cli into the compile worker]]></summary>
+          <description><![CDATA[`npm run package` produces a 22.9 MB VSIX with 5,261 files (70 MB unpacked), almost all of them the runtime dependencies of `@machineblocks/cli` under `node_modules`. The host build keeps the CLI external (`scripts/build.mjs`).
+
+Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbuild, keep only what cannot be bundled (the native `libxmljs2`, which `@blockml/cli` loads lazily for XSD validation only; check whether compile ever reaches it), and exclude `node_modules/**` in `.vscodeignore`. The BML libraries the CLI reads at run time (`blocks/` of the MachineBlocks and BlockML packages) must still be found: check how the CLI resolves them and ship them next to the worker if needed. Verify with the Extension Development Host test and compare VSIX size and compile time.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="repositoryField">
+          <summary><![CDATA[Add the repository field to the manifest]]></summary>
+          <description><![CDATA[vsce warns that `package.json` has no `repository` field. Add it to vscode:MachineBlocksExtension first, then to `package.json`, and extend the parity test.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="publisherAndLicense">
+          <summary><![CDATA[Confirm publisher and license, add the LICENSE file]]></summary>
+          <description><![CDATA[Publisher `machineblocks` and license `Apache-2.0` are assumptions. Confirm both, update vscode:MachineBlocksExtension and `package.json`, and add a LICENSE file (vsce warns that none exists). The OpenSCAD runtime in `media/openscad/` keeps its GPL license.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="gplCorrespondingSource">
+          <summary><![CDATA[Settle how the OpenSCAD corresponding source is provided]]></summary>
+          <description><![CDATA[Before any publication: decide how the publisher provides the corresponding source of the GPL-3.0 runtime (own copy of OpenSCAD at revision ce5039f8a plus the `wasm-base` sources, or a written offer with contact address). The libraries come from the unpinned `openscad/wasm-base:latest` image, so their exact versions are not recorded. Needs a legal review; update `media/openscad/SOURCE.md` and vscode:OpenScadRuntime.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="nodeVersionEngine">
+          <summary><![CDATA[Align engines.vscode with the Node.js 20 requirement of @machineblocks/cli]]></summary>
+          <description><![CDATA[`engines.vscode` is `^1.85.0` like the BlockML extension, but VS Code 1.85 runs extensions on Node.js 18 while `@machineblocks/cli` needs Node.js 20. Either raise `engines.vscode` to the first version whose extension host runs Node.js 20, or show a clear message when the worker cannot load the CLI. Tested only with VS Code 1.134.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="extensionHostTests">
+          <summary><![CDATA[Turn the Extension Development Host check into a repeatable test]]></summary>
+          <description><![CDATA[The manual test was driven by a temporary script through `--extensionTestsPath` (open previews, run downloads through the simple file dialog, save with an error, take window screenshots). Add it as a proper integration test (for example with `@vscode/test-electron` or `@vscode/test-cli`) against a fixture project, with an npm script. Cover also: switching presets, the camera kept across refreshes, closing previews, and compileOnSave set to false.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="configSetSave">
+          <summary><![CDATA[Recompile and refresh previews when a ConfigSet is saved]]></summary>
+          <description><![CDATA[ConfigSets are not renderable, so saving one compiles nothing and open previews keep using the old ConfigSet `.scad`. Previews already track the ConfigSet compile as one of their jobs (vtype:PreparedModel); saving a file whose definition is such a job could rerun the affected previews. Decide in vscode:CompileOnSave, then implement.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="duplicateCompiles">
+          <summary><![CDATA[Avoid compiling the same Block twice after a save]]></summary>
+          <description><![CDATA[After saving Brick.bml, the save compiles `file:Brick.bml` and the open BrickPresets preview compiles `selector:…Brick` again, because job keys differ for file and selector of the same definition. Map both to one key (FQN of the file's root definition, available from `getBlockInfo`) so each definition is compiled once per save. Each compile costs about 1.6 s.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="cliVersion">
+          <summary><![CDATA[Handle projects that use a different @machineblocks/cli version]]></summary>
+          <description><![CDATA[The add-on always compiles with its bundled `@machineblocks/cli` (0.3.6), whatever the project depends on (mb-test2 uses 0.2.2, which writes a different output layout). Decide whether to use the project's CLI when present, or warn when versions differ.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="previewPayloadSize">
+          <summary><![CDATA[Reduce the data sent on every preview refresh]]></summary>
+          <description><![CDATA[Every refresh reads and posts all collected SCAD files (about 440 KB for Brick) plus the SVG assets (708 KB) to the webview, although the library and assets rarely change. Consider caching unchanged files on the webview side or sending only changed files.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="windowsPaths">
+          <summary><![CDATA[Test on Windows]]></summary>
+          <description><![CDATA[Path handling (`generatedDefinition`, vscode:LibraryAssets, `toScadPath`, diagnostics by file) is tested only with POSIX paths. Run the unit tests with Windows-style paths and the Extension Development Host test on Windows.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="fonts">
+          <summary><![CDATA[Ship fonts so that text() renders]]></summary>
+          <description><![CDATA[No fonts are shipped, so OpenSCAD `text()` does not render. Choose fonts with a license compatible with distribution, pass them with a `fonts.conf` as `baseFiles` of the renderer (renderer hosting requirements), and document them in vscode:OpenScadRuntime.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="followUpPlatformGaps">
+          <summary><![CDATA[Simplify the add-on when the platform gaps are closed]]></summary>
+          <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode passes a preview handle to prepare and reports disposal, replace the attach/detach tracking in PreviewTracker. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When scad-react exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, replace the per-definition compiles in prepare. When `@machineblocks/core` declares its runtime assets or the renderer can tolerate missing imports, revisit vscode:LibraryAssets.]]></description>
+        </core:Todos.Todo>
+      </composition>
+    </todos>
+  </aggregations>
+</vscode:TODOS>
