@@ -2,6 +2,8 @@ import type {
   CollectedScad,
   Diagnostic as ScadDiagnostic,
 } from "@machineblocks/scad-renderer";
+import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { CustomizerModel } from "./customizer";
 
 export const MODEL_RENDERER_ID = "machineblocks.model";
 export const PRESETS_RENDERER_ID = "machineblocks.presets";
@@ -14,6 +16,8 @@ export interface PreparedModel extends CollectedScad {
   scadPath: string;
   blockName: string;
   geometryRenderer: string;
+  customizer?: CustomizerModel;
+  bindingPlan?: BindingPlan;
 }
 
 /** com.machineblocks.vscode.type.PreparedPresets */

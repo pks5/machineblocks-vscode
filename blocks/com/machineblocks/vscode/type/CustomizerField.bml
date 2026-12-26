@@ -1,0 +1,79 @@
+<vtype:CustomizerField xmlns="http://blockml.org/bml"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:bomtype="org.blockml.bml.bom.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    One property of the previewed Block as a customizer field
+  </is>
+  <documentation>
+    <![CDATA[
+    Built by the host from one public effective property of `blockml/blockModel`. It carries
+    only BML facts and nothing of a geometry renderer: the webview chooses the editor from
+    `type` and the type descriptions of vtype:CustomizerModel, and the renderer translates the
+    edited value (vscode:Customizer).
+
+    Exactly one of `value` and `expression` is set when the property has a value. A property
+    without a value has neither; its field starts empty and is not sent until it is edited.
+    ]]>
+  </documentation>
+  <properties>
+    <name type="type:Text">
+      <documentation>
+        Logical property name, as in the effective members.
+      </documentation>
+    </name>
+    <typeFqn type="type:Text">
+      <documentation>
+        Resolved type FQN of the property, when the type is a plain named type.
+      </documentation>
+    </typeFqn>
+    <type type="bomtype:TypeExpression">
+      <documentation>
+        Full type expression of the property, for unions, type arguments and multiplicity.
+      </documentation>
+    </type>
+    <value type="type:Text">
+      <documentation>
+        Effective literal value in authored JSON form, as LiteralValue.value holds it: a number,
+        boolean, text, enum member id, constant value, or a struct object. TS type: unknown.
+      </documentation>
+    </value>
+    <expression type="type:Text">
+      <documentation>
+        Raw expression or interpolated text when the effective value is not a literal. Such a
+        field is shown read-only.
+      </documentation>
+    </expression>
+    <summary type="type:Text">
+      <documentation>
+        First summary of the property, shown next to its name.
+      </documentation>
+    </summary>
+    <documentation type="type:Text">
+      <documentation>
+        First documentation entry of the property, shown as tooltip.
+      </documentation>
+    </documentation>
+    <min type="type:Decimal">
+      <documentation>
+        Value of an org.blockml.bml.constraint.Min constraint on the property, when it is a
+        number literal.
+      </documentation>
+    </min>
+    <max type="type:Decimal">
+      <documentation>
+        Value of an org.blockml.bml.constraint.Max constraint on the property, when it is a
+        number literal.
+      </documentation>
+    </max>
+    <readOnly type="type:Boolean">
+      <documentation>
+        True when the property is declared read-only. The field is shown but not editable.
+      </documentation>
+    </readOnly>
+  </properties>
+</vtype:CustomizerField>

@@ -1,6 +1,5 @@
 import { parentPort } from "node:worker_threads";
-import type { CompileOptions, CompileReport } from "@machineblocks/cli";
-import type { CompileRequestMessage, CompileResponseMessage } from "./types";
+import type { CompileOptions, CompileReport, CompileRequestMessage, CompileResponseMessage } from "./types";
 
 type CompileFunction = (options: CompileOptions) => Promise<CompileReport>;
 

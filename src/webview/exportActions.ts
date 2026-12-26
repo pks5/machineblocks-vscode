@@ -8,12 +8,16 @@ export interface RenderedModel {
   model: MeshModel;
   /** Parameter set the model was rendered with, for the presets preview. */
   presetName?: string;
+  /** Customizer values the model was rendered with. */
+  definesKey?: string;
 }
 
 export interface ExportState {
   blockName: string;
   /** Selected parameter set, for the presets preview. */
   presetName?: string;
+  /** Current customizer values. */
+  definesKey?: string;
   rendered?: RenderedModel;
   rendering: boolean;
 }
@@ -38,6 +42,9 @@ function unavailable(state: ExportState): string | undefined {
   }
   if (presetName !== undefined && rendered.presetName !== presetName) {
     return `The preview still shows another preset than "${presetName}". Download it when the preview shows it.`;
+  }
+  if ((rendered.definesKey ?? "") !== (state.definesKey ?? "")) {
+    return "The preview is still rendering the customized values. Download it when the preview shows them.";
   }
   return undefined;
 }

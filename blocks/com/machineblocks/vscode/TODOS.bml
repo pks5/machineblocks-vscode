@@ -64,7 +64,7 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="cliVersion">
           <summary><![CDATA[Handle projects that use a different @machineblocks/cli version]]></summary>
-          <description><![CDATA[The add-on always compiles with its bundled `@machineblocks/cli` (0.3.6), whatever the project depends on (mb-test2 uses 0.2.2, which writes a different output layout). Decide whether to use the project's CLI when present, or warn when versions differ.]]></description>
+          <description><![CDATA[The add-on always compiles with its bundled `@machineblocks/cli` (0.3.7), whatever the project depends on (mb-test2 uses 0.2.2, which writes a different output layout). Decide whether to use the project's CLI when present, or warn when versions differ.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="previewPayloadSize">
           <summary><![CDATA[Reduce the data sent on every preview refresh]]></summary>
@@ -90,9 +90,29 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
           <summary><![CDATA[Compile for the selected renderer instead of always producing OpenSCAD]]></summary>
           <description><![CDATA[The add-on always compiles with target `machineblocks-v3-scad`, because the only geometry renderer consumes SCAD. When a renderer consumes another MachineBlocks render target, compile for that target (`GeometryRenderer.compileTarget`) and collect that output for the preview. Until then OpenSCAD remains the compile target of every preview.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerPresets">
+          <summary><![CDATA[Save customizer values in presets]]></summary>
+          <description><![CDATA[V1 keeps edited values only in the preview state (vscode:Customizer). Saving them as a preset, and starting the customizer from a preset, needs a preset model for single Blocks first; model it in BML before adding a UI. Values are never written to the Block's BML file.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerSections">
+          <summary><![CDATA[Add customizer sections beyond the Block properties]]></summary>
+          <description><![CDATA[Later sections may select a preset or a configuration set and may pass further values to the renderer. Model each section and its effect on rendering in vscode:Customizer before implementing it.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerEditors">
+          <summary><![CDATA[Richer customizer editors: lists, suggestions, constraints]]></summary>
+          <description><![CDATA[Lists are edited as JSON. Add list editors (add, remove, reorder elements with the element editor). Show property suggestions as choices once core properties declare any. Only Min and Max constraints become bounds; support further constraint types when the model defines them.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerSets">
+          <summary><![CDATA[Make the customizer effective for Sets]]></summary>
+          <description><![CDATA[Sets have no binding plan (vscode:PlatformGaps), so every property is marked as having no effect. Use the plan as soon as @machineblocks/render-target provides one for Sets.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerInteractionTests">
+          <summary><![CDATA[Test customizer interactions in a DOM]]></summary>
+          <description><![CDATA[The unit tests render the customizer markup only; editing, resets and the stored state are covered by the manual test. Add interaction tests with a DOM environment (for example jsdom with React Testing Library) for the editors and the PreviewApp wiring.]]></description>
+        </core:Todos.Todo>
         <core:Todos.Todo bml:id="followUpPlatformGaps">
           <summary><![CDATA[Simplify the add-on when the platform gaps are closed]]></summary>
-          <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode passes a preview handle to prepare and reports disposal, replace the attach/detach tracking in PreviewTracker. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When scad-react exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, replace the per-definition compiles in prepare. When `@machineblocks/core` declares its runtime assets or the renderer can tolerate missing imports, revisit vscode:LibraryAssets.]]></description>
+          <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode passes a preview handle to prepare and reports disposal, replace the attach/detach tracking in PreviewTracker. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When scad-react exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, replace the per-definition compiles in prepare. When `@machineblocks/core` declares its runtime assets or the renderer can tolerate missing imports, revisit vscode:LibraryAssets. When the BlockML extension with `getBlockModel` options is released, raise its required version and drop the JSON-only fallback of the customizer, or keep it for older versions.]]></description>
         </core:Todos.Todo>
       </composition>
     </todos>

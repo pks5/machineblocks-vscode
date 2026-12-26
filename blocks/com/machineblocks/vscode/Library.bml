@@ -5,6 +5,8 @@
   xmlns:renderer="com.machineblocks.scad.renderer"
   xmlns:react="com.machineblocks.scad.react"
   xmlns:wasm="com.machineblocks.scad.renderer.wasm"
+  xmlns:render="com.machineblocks.bml.target.render"
+  xmlns:lsp="org.blockml.bml.lsp"
   xmlns:core="org.blockml.bml.core">
 
   <baseType>
@@ -23,9 +25,12 @@
     - Manifest, compiling on save, in-memory compile output
     - Selectable geometry renderers; OpenSCAD is the reference renderer
     - Preview payloads and the shipped OpenSCAD runtime
+    - The customizer of the 3D preview (vscode:Customizer)
 
     The add-on is perspectively render-agnostic. It depends on the BlockML core, MachineBlocks
-    core and the scad renderer libraries whose types it previews and uses.
+    core and the scad renderer libraries whose types it previews and uses, on the render target
+    library for the customizer binding plan, and on the BlockML language server library for
+    the type descriptions of the preview API.
     ]]>
   </documentation>
   <aggregations>
@@ -41,6 +46,8 @@
         <renderer:Library />
         <react:Library />
         <wasm:Library />
+        <render:Library />
+        <lsp:Library />
       </composition>
     </dependencies>
     <todos override="true">

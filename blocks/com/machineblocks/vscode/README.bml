@@ -22,7 +22,10 @@
       affected previews.
     - `contribution.PreviewRenderer`, `contribution.PreviewAction`, `contribution.Setting` — the
       manifest vocabulary.
+    - `Customizer` — editable list of the previewed Block's properties; values change rendering
+      and downloads only.
     - `type.PreparedModel`, `type.PreparedPresets` — what the host providers hand to the webview.
+    - `type.CustomizerModel`, `type.CustomizerField` — the customizer input in `PreparedModel`.
     - `OpenScadRuntime` — the shipped OpenSCAD WebAssembly runtime and its GPL obligations.
     - `LibraryAssets` — the MachineBlocks library files the previews supply to OpenSCAD.
     - `PlatformGaps` — what the add-on needs from other packages and does not work around.
@@ -44,6 +47,9 @@
     </see>
     <see type="vscode:CompileOnSave" relation="ReadNext">
       How compiled output is kept current.
+    </see>
+    <see type="vscode:Customizer" relation="ReadNext">
+      Property editing in the model preview.
     </see>
     <see type="vscode:PlatformGaps" relation="SeeAlso">
       Known gaps in the packages the add-on builds on.

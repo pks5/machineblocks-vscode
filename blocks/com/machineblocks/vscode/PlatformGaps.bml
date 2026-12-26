@@ -24,6 +24,19 @@
     - The API types and the `org.blockml.bml.vscode` library are not published on npm. The add-on
       keeps a types-only copy (`src/blockmlApi.ts`) and mirrors the manifest vocabulary in
       `contribution.*`.
+    - The `BlockModel` passed to `prepare` carries no type descriptions. The customizer
+      (vscode:Customizer) requests the model once more with
+      `getBlockModel(uri, { includeTypeDescriptions: true })`, which the released extension
+      does not offer yet (the option exists only in the unreleased working copy, based on
+      `@blockml/lsp` 0.9.25). With an older extension the customizer edits every value as JSON.
+
+    ## @machineblocks/render-target
+
+    - The compile report has a binding plan only for block files. Sets get none, so the
+      customizer marks every property of a Set as having no effect.
+    - `encodeDefines` checks struct shapes, but passes a scalar of the wrong kind through
+      unchanged (a Text for a vector struct, a Number for a Color). The customizer editors only
+      produce values of the field's type; the JSON editor can still produce such values.
 
     ## @machineblocks/scad-react
 

@@ -1,0 +1,104 @@
+<vscode:Customizer xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:rcap="com.machineblocks.bml.target.render.capability">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    The customizer of the MachineBlocks 3D preview
+  </is>
+  <summary>
+    Editable list of the properties of the previewed Block. Edited values change the rendered
+    model and the STL and 3MF downloads; they are never written to BML.
+  </summary>
+  <documentation>
+    <![CDATA[
+    The customizer is part of the `machineblocks.model` preview. It is not shown for preset
+    catalogs (`machineblocks.presets`).
+
+    ## Fields
+
+    The fields are the public effective properties of the previewed definition, inherited
+    ones included, in effective member order (vtype:CustomizerField). Private and protected
+    properties are not settable from outside the Block and are not listed. The customizer only
+    knows BML: property names, BML types, and BML values in authored JSON form. Later versions
+    may add further sections, such as a preset selection or a configuration set; V1 has one
+    section, Properties.
+
+    The editor of a field follows its BML type, resolved through the type descriptions of
+    vtype:CustomizerModel:
+
+    - Boolean: checkbox
+    - Integer, Decimal and other number primitives: number input; Min and Max constraints
+      become its bounds
+    - Color: color picker plus text input
+    - Text, FilePath and other primitives: text input
+    - Enum: dropdown of the enum member ids
+    - Struct: one editor per field, in declaration order
+    - Union: a choice of the alternatives, then the editor of the chosen alternative; a
+      constant alternative such as Auto or Boolean.False has no further editor
+    - Lists, Block references, unresolved types, recursive types, and every type when no type
+      descriptions are available: a JSON text input
+
+    A property whose effective value is an expression is shown read-only with its expression.
+    A read-only property is shown but not editable. Every edited field has a reset, and the
+    section has a reset of all fields.
+
+    ## Values
+
+    The webview keeps the edited values per preview in the BlockML preview state, so they
+    survive a reload of the preview. Only edited properties have a value; all others follow
+    their BML value. When the previewed file changes, an edited value is kept as long as a
+    property with the same name and the same type exists; otherwise it is dropped. Values are
+    never written to the BML file. Saving them in presets is planned for a later version
+    (vscode:TODOS).
+
+    ## Translation
+
+    The renderer translates the values, not the add-on. For the reference renderer the compile
+    report of @machineblocks/cli carries a binding plan per compiled block file
+    (rapi:BindingPlan, rcap:CustomizerBindings). The webview passes the plan and the edited
+    values to `encodeDefines` of `@machineblocks/render-target/customizer` (rcap:EncodeDefines)
+    and renders with the resulting `defines`, which the OpenSCAD renderer passes as `-D`
+    overrides. No preset file is created.
+
+    The plan states for each property whether it reaches the renderer. A property with status
+    `derived`, `notEmitted` or `unsupported` is still shown and editable, marked as having no
+    effect in the current renderer, with the plan's reason as tooltip. A value the renderer
+    rejects is shown as an error at its field and not rendered. Without a plan, for example for
+    a Set, every field is marked as having no effect.
+
+    ## Downloads
+
+    STL and 3MF downloads serialize the displayed model, so they include the edited values. A
+    download while the edited values are still rendering is refused with a notice, like a
+    download during a preset change.
+
+    ## Layout
+
+    The customizer is a list next to the 3D view when the preview is wide enough, and below it
+    otherwise. The list scrolls on its own; the 3D view keeps its size.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vtype:CustomizerModel" relation="Requires">
+      Fields and type descriptions.
+    </see>
+    <see type="rapi:BindingPlan" relation="Requires">
+      Translation data of the reference renderer.
+    </see>
+    <see type="rcap:CustomizerBindings" relation="SeeAlso">
+      How the render target builds the plan.
+    </see>
+    <see type="rcap:EncodeDefines" relation="Requires">
+      How the webview turns values into defines.
+    </see>
+    <see type="vscode:RenderAgnostic" relation="SeeAlso">
+      Why the customizer knows only BML values.
+    </see>
+  </references>
+</vscode:Customizer>

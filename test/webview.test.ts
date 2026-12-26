@@ -63,6 +63,13 @@ describe("runExport", () => {
         saveFile,
       ),
     ).toMatchObject({ kind: "unavailable", message: expect.stringContaining('another preset than "New"') });
+    expect(
+      await runExport(
+        DOWNLOAD_STL,
+        { blockName: "B", definesKey: '{"size":[1,1,1]}', rendered: { model: triangle }, rendering: false },
+        saveFile,
+      ),
+    ).toMatchObject({ kind: "unavailable", message: expect.stringContaining("customized values") });
     expect(await runExport("other", { blockName: "B", rendering: false }, saveFile)).toEqual({
       kind: "unavailable",
       message: "Unknown action other.",
@@ -109,6 +116,26 @@ describe("PreviewController", () => {
     unsubscribe();
     controller.setNotice(undefined);
     expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps customizer values in the preview state and downloads only the rendered values", async () => {
+    const context = fakeContext();
+    const controller = new PreviewController(context);
+    controller.selectPreset("P");
+    controller.storeCustomizer({ blockFqn: "a.Brick", values: { size: { typeKey: "k", value: 1 } } });
+    expect(controller.storedCustomizer()).toEqual({ blockFqn: "a.Brick", values: { size: { typeKey: "k", value: 1 } } });
+    expect(controller.storedPreset()).toBe("P");
+    controller.presetName = undefined;
+
+    controller.definesKey = "new";
+    controller.renderStarted(undefined, "old");
+    controller.renderCompleted(triangle);
+    await controller.runAction(DOWNLOAD_STL);
+    expect(controller.getNotice()).toContain("customized values");
+    controller.renderStarted(undefined, "new");
+    controller.renderCompleted(triangle);
+    await controller.runAction(DOWNLOAD_STL);
+    expect(context.saveFile).toHaveBeenCalledTimes(1);
   });
 
   it("reports save failures and posts diagnostics to the host", async () => {

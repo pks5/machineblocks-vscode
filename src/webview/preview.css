@@ -3,6 +3,204 @@
   flex-direction: column;
   height: 100vh;
   box-sizing: border-box;
+  container-type: inline-size;
+}
+
+.mb-body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+}
+
+/* Narrow: the customizer list below the view, scrolling on its own. */
+.mb-body-customizer {
+  grid-template-rows: minmax(240px, 1fr) minmax(120px, 40%);
+}
+
+/* Wide: the customizer list next to the view. */
+@container (min-width: 720px) {
+  .mb-body-customizer {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) clamp(280px, 34%, 420px);
+  }
+
+  .mb-customizer {
+    border-top: none;
+    border-left: 1px solid var(--vscode-panel-border);
+  }
+}
+
+.mb-customizer {
+  min-height: 0;
+  overflow: auto;
+  border-top: 1px solid var(--vscode-panel-border);
+  font-size: 12px;
+}
+
+.mb-customizer-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 12px;
+  background: var(--vscode-editor-background);
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.mb-customizer-title {
+  font-weight: 600;
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.mb-customizer-note {
+  padding: 6px 12px;
+  opacity: 0.8;
+}
+
+.mb-fields {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.mb-field {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.mb-field-edited {
+  box-shadow: inset 2px 0 0 var(--vscode-focusBorder);
+}
+
+.mb-field-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mb-field-name {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mb-badge {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: 10px;
+  background: var(--vscode-badge-background);
+  color: var(--vscode-badge-foreground);
+  opacity: 0.8;
+  cursor: help;
+}
+
+.mb-reset {
+  margin-left: auto;
+  font-size: 11px;
+}
+
+.mb-field-summary {
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.mb-field-editor {
+  margin-top: 4px;
+}
+
+.mb-field-error {
+  display: block;
+  margin-top: 2px;
+  color: var(--vscode-errorForeground);
+}
+
+.mb-customizer input[type="text"],
+.mb-customizer input[type="number"],
+.mb-customizer select,
+.mb-customizer textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 2px 4px;
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  border: 1px solid var(--vscode-input-border, transparent);
+  font: inherit;
+}
+
+.mb-customizer select {
+  color: var(--vscode-dropdown-foreground);
+  background: var(--vscode-dropdown-background);
+  border-color: var(--vscode-dropdown-border);
+}
+
+.mb-customizer textarea {
+  resize: vertical;
+  font-family: var(--vscode-editor-font-family);
+}
+
+.mb-customizer .mb-invalid {
+  border-color: var(--vscode-inputValidation-errorBorder);
+}
+
+.mb-struct {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  gap: 4px;
+}
+
+.mb-struct-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mb-struct-name {
+  opacity: 0.7;
+  font-size: 11px;
+}
+
+.mb-struct .mb-struct {
+  grid-column: 1 / -1;
+}
+
+.mb-union {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mb-color {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.mb-color input[type="color"] {
+  flex: none;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  background: none;
+}
+
+.mb-json {
+  display: block;
+}
+
+.mb-constant,
+.mb-expression {
+  opacity: 0.8;
+}
+
+.mb-expression {
+  font-family: var(--vscode-editor-font-family);
 }
 
 .mb-toolbar {
@@ -27,8 +225,7 @@
 
 .mb-view {
   position: relative;
-  flex: 1;
-  min-height: 240px;
+  min-height: 0;
 }
 
 .mb-status {

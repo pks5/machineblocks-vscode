@@ -1,11 +1,13 @@
 import type { Diagnostic as ScadDiagnostic, MeshModel, ScadFile } from "@machineblocks/scad-renderer";
 import type { PreviewRenderContext } from "../blockmlApi";
 import type { WebviewToHostMessage } from "../shared/protocol";
+import type { StoredCustomizer } from "./customizer/values";
 import { runExport, type RenderedModel } from "./exportActions";
 
 /** Renderer state kept by the BlockML preview across reloads. */
 export interface PersistedState {
   presetName?: string;
+  customizer?: StoredCustomizer;
 }
 
 /** Binary file contents as Uint8Array; webview messages may deliver them as other buffer types. */
@@ -36,9 +38,12 @@ export function choosePreset(parameterSets: readonly string[], stored: string | 
 export class PreviewController {
   blockName = "model";
   presetName: string | undefined;
+  /** Key of the customizer values the preview currently asks for. */
+  definesKey: string | undefined;
   private rendered: RenderedModel | undefined;
   private rendering = false;
   private startedPreset: string | undefined;
+  private startedDefines: string | undefined;
   private notice: string | undefined;
   private readonly listeners = new Set<() => void>();
 
@@ -53,14 +58,23 @@ export class PreviewController {
     this.context.setState({ ...(this.context.getState<PersistedState>() ?? {}), presetName });
   }
 
-  renderStarted(presetName: string | undefined): void {
+  storedCustomizer(): StoredCustomizer | undefined {
+    return this.context.getState<PersistedState>()?.customizer;
+  }
+
+  storeCustomizer(customizer: StoredCustomizer): void {
+    this.context.setState({ ...(this.context.getState<PersistedState>() ?? {}), customizer });
+  }
+
+  renderStarted(presetName: string | undefined, definesKey?: string): void {
     this.rendering = true;
     this.startedPreset = presetName;
+    this.startedDefines = definesKey;
   }
 
   renderCompleted(model: MeshModel): void {
     this.rendering = false;
-    this.rendered = { model, presetName: this.startedPreset };
+    this.rendered = { model, presetName: this.startedPreset, definesKey: this.startedDefines };
   }
 
   renderFailed(): void {
@@ -82,6 +96,7 @@ export class PreviewController {
         {
           blockName: this.blockName,
           presetName: this.presetName,
+          definesKey: this.definesKey,
           rendered: this.rendered,
           rendering: this.rendering,
         },

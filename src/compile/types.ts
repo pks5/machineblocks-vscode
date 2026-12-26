@@ -1,6 +1,8 @@
-import type { CompileOptions, CompileReport } from "@machineblocks/cli";
+import type { CompileOptions, MachineBlocksCompileReport } from "@machineblocks/cli";
 
-export type { CompileOptions, CompileReport };
+/** The @machineblocks/cli report, with the binding plan of each compiled block file. */
+export type CompileReport = MachineBlocksCompileReport;
+export type { CompileOptions };
 
 /** Runs @machineblocks/cli compile somewhere off the extension host thread. */
 export interface Compiler {

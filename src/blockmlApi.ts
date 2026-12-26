@@ -1,8 +1,9 @@
 // Types of the BlockML extension API (extension id blockml.blockml), apiVersion 1.
-// Copied from blockml-vscode/src/api.ts (commit a0c0478); that package publishes no typings.
+// Copied from blockml-vscode/src/api.ts (1.0.2 with getBlockModel options); that package publishes no typings.
 // Types only: this file must not contain runtime code.
 import type { CancellationToken, Disposable, Uri } from "vscode";
 import type { BomDocument, MemberDefinition, SourceLocation } from "@blockml/bom";
+import type { TypeDescription } from "@blockml/lsp";
 
 export type SupportedApiVersion = 1;
 
@@ -41,7 +42,16 @@ export interface BlockModel {
   info: BlockInfo;
   document?: BomDocument;
   effectiveMembers?: MemberDefinition[];
+  /** Definitions of the types the effective properties use; only with includeTypeDescriptions. */
+  typeDescriptions?: Record<string, TypeDescription>;
+  unresolvedTypes?: string[];
+  typeDescriptionsTruncated?: boolean;
   diagnostics: BlockDiagnostic[];
+}
+
+export interface BlockModelOptions {
+  /** Also return typeDescriptions (blockModel capability 2). */
+  includeTypeDescriptions?: boolean;
 }
 
 /** Host side of a preview. */
@@ -66,7 +76,7 @@ export interface PreviewHostProvider {
 export interface BlockmlExtensionApi {
   readonly apiVersion: number;
   getBlockInfo(uri: Uri): Promise<BlockInfo | undefined>;
-  getBlockModel(uri: Uri): Promise<BlockModel | undefined>;
+  getBlockModel(uri: Uri, options?: BlockModelOptions): Promise<BlockModel | undefined>;
   registerPreviewProvider(rendererId: string, provider: PreviewHostProvider): Disposable;
   /** Refreshes the previews of one BML file, or all previews without an argument. */
   refreshPreviews(uri?: Uri): Promise<void>;

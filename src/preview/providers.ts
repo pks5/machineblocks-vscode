@@ -15,6 +15,8 @@ import {
   type PreparedPresets,
 } from "../shared/protocol";
 import type { CollectedScad, ScadReference } from "@machineblocks/scad-renderer";
+import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import { customizerModel } from "./customizerModel";
 import { compileFailureMessage } from "./errors";
 import { withLibraryAssets } from "./libraryAssets";
 import type { PreviewTracker } from "./previewTracker";
@@ -25,6 +27,8 @@ export interface ProviderServices {
   tracker: PreviewTracker;
   diagnostics: AddonDiagnostics;
   findRoot?: (filePath: string) => Promise<string | undefined>;
+  /** The block model with type descriptions, for the customizer. */
+  typedBlockModel?: (uri: Uri) => Promise<BlockModel | undefined>;
 }
 
 function shortName(fqn: string): string {
@@ -179,8 +183,35 @@ export class ModelPreviewProvider extends MachineBlocksProvider {
     this.services.tracker.track(uri, this.rendererId, jobs);
     const scad = await ensureOutput(this.services, jobs[0]!, ".scad", path.basename(filePath));
     const collected = await collectWithImports(this.services, scad, filePath, jobs);
-    return { ...collected, scadPath: scad.path, blockName: shortName(fqn), geometryRenderer: renderer };
+    const prepared: PreparedModel = {
+      ...collected,
+      scadPath: scad.path,
+      blockName: shortName(fqn),
+      geometryRenderer: renderer,
+      customizer: customizerModel(await this.typedModel(uri, model), fqn),
+    };
+    const bindingPlan = bindingPlanOf(scad.report, scad.path);
+    if (bindingPlan) {
+      prepared.bindingPlan = bindingPlan;
+    }
+    return prepared;
   }
+
+  /** The model with type descriptions; the given model when the BlockML extension has none. */
+  private async typedModel(uri: Uri, model: BlockModel): Promise<BlockModel> {
+    try {
+      const typed = await this.services.typedBlockModel?.(uri);
+      return typed?.effectiveMembers ? typed : model;
+    } catch {
+      return model;
+    }
+  }
+}
+
+/** Binding plan of a compiled entry file, keyed in the report by the entry's report path. */
+export function bindingPlanOf(report: CompileReport, entryPath: string): BindingPlan | undefined {
+  const entry = report.files.find((file) => path.resolve(file.absolutePath) === path.resolve(entryPath));
+  return entry ? report.customizer?.[entry.path] : undefined;
 }
 
 /** machineblocks.presets: the target T of a BlockPresets(T) catalog with its parameter sets. */

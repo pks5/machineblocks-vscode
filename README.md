@@ -16,15 +16,21 @@ BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Blo
 | `BlockPresets(T)` catalogs | **MachineBlocks Presets**: T rendered with the catalog's preset file; choose a parameter set from the dropdown |
 | `ConfigSet` | The generic Block overview of the BlockML extension |
 
+- **Customizer** (MachineBlocks 3D only): a list of the Block's public properties next to the
+  model, or below it in narrow previews. Change a value and the model is rendered again with it;
+  the BML file is not changed and values are not saved anywhere except the open preview. The
+  renderer translates the values (for OpenSCAD: `-D` overrides, no preset file). Properties the
+  current renderer does not apply are marked **no effect**; expression values are read-only.
 - **Download STL** / **Download 3MF** in the preview's title bar save the rendered model (for
-  presets: the selected parameter set). The file name is the Block name, plus the preset name.
+  presets: the selected parameter set; for the customizer: the edited values). The file name is
+  the Block name, plus the preset name.
 - **Compile on save**: saving a Block or Set compiles it with `@machineblocks/cli` into memory, then
   refreshes its preview and the other open MachineBlocks previews, so changes to base Blocks show up.
   Compiling runs in a worker thread. `machineblocks.persistCompileOutput` decides whether the compile
   is also written to the project's output directory.
 - Compile errors appear in the Problems view (collection `machineblocks`); OpenSCAD errors and
   warnings of the preview are listed in the preview and in the Problems view.
-- The camera and the selected preset survive refreshes of the preview.
+- The camera, the selected preset and the customizer values survive refreshes of the preview.
 
 ## Requirements
 
@@ -56,6 +62,9 @@ compile on save is off, a preview still compiles once if memory has no result ye
   the library loads them by computed path. Other files loaded by computed path are not supplied.
 - `text()` is not rendered: no fonts are shipped with the OpenSCAD runtime.
 - The camera position is kept while a preview is open, but not when the preview is reopened.
+- The customizer needs a BlockML extension that provides type descriptions; with older versions
+  every value is edited as JSON. Lists are always edited as JSON. For Sets the customizer has no
+  effect yet, and values cannot be saved as presets yet.
 - Each compile takes about two seconds; previews that depend on a saved Block are recompiled one
   after another.
 

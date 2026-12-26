@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { encodeDefines } from "@machineblocks/render-target/customizer";
 import {
   ScadPreview,
   type Diagnostic as ScadDiagnostic,
@@ -7,8 +8,11 @@ import {
 } from "@machineblocks/scad-react";
 import { mapDiagnosticPaths, type ScadReference } from "@machineblocks/scad-renderer";
 import type { PreviewRenderContext } from "../blockmlApi";
+import type { CustomizerField } from "../shared/customizer";
 import type { PreparedModel, PreparedPresets } from "../shared/protocol";
 import { choosePreset, type PreviewController } from "./controller";
+import { Customizer } from "./customizer/Customizer";
+import { editedValues, retainValues, storedFor, typeKey, type StoredValues } from "./customizer/values";
 
 export interface PreviewAppProps {
   kind: "model" | "presets";
@@ -35,8 +39,67 @@ function statusText(status: ScadPreviewStatus, elapsedMs: number | undefined): s
   }
 }
 
+/** Defines key of the customizer values; empty without values, as exportActions compares it. */
+export function definesKeyOf(defines: Readonly<Record<string, unknown>>): string {
+  return Object.keys(defines).length > 0 ? JSON.stringify(defines) : "";
+}
+
+/** Customizer values and their translation by the renderer's binding plan. */
+function useCustomizer(prepared: PreparedModel, controller: PreviewController, enabled: boolean) {
+  const model = enabled ? prepared.customizer : undefined;
+  const plan = prepared.bindingPlan;
+  const [values, setValues] = useState<StoredValues>(() =>
+    model ? storedFor(controller.storedCustomizer(), model.blockFqn, model.fields) : {},
+  );
+
+  useEffect(() => {
+    if (model) {
+      setValues((current) => {
+        const kept = retainValues(current, model.fields);
+        controller.storeCustomizer({ blockFqn: model.blockFqn, values: kept });
+        return kept;
+      });
+    }
+  }, [controller, model]);
+
+  const update = (next: StoredValues) => {
+    setValues(next);
+    if (model) {
+      controller.storeCustomizer({ blockFqn: model.blockFqn, values: next });
+    }
+  };
+
+  const encoded = useMemo(() => {
+    const edited = editedValues(values);
+    return plan && Object.keys(edited).length > 0
+      ? encodeDefines(plan, edited)
+      : { defines: {}, errors: [], ignored: [] };
+  }, [plan, values]);
+  const errors = useMemo(
+    () => Object.fromEntries(encoded.errors.map((error) => [error.property, error.message])),
+    [encoded],
+  );
+
+  return {
+    model,
+    plan,
+    values,
+    errors,
+    defines: encoded.defines,
+    change: (field: CustomizerField, value: unknown) =>
+      update({ ...values, [field.name]: { typeKey: typeKey(field), value } }),
+    reset: (field: CustomizerField) => {
+      const { [field.name]: _removed, ...rest } = values;
+      update(rest);
+    },
+    resetAll: () => update({}),
+  };
+}
+
 export function PreviewApp({ kind, prepared, controller, context, renderer }: PreviewAppProps) {
   const presets = kind === "presets" ? (prepared as PreparedPresets) : undefined;
+  const customizer = useCustomizer(prepared, controller, kind === "model");
+  const definesKey = definesKeyOf(customizer.defines);
   const [selected, setSelected] = useState(() =>
     presets ? choosePreset(presets.parameterSets, controller.storedPreset()) : undefined,
   );
@@ -48,6 +111,7 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
 
   controller.blockName = prepared.blockName;
   controller.presetName = presetName;
+  controller.definesKey = definesKey;
 
   useEffect(() => {
     if (presetName !== undefined && presetName !== controller.storedPreset()) {
@@ -83,28 +147,42 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
           <span className="mb-target">{presets.targetFqn}</span>
         </div>
       )}
-      <div className="mb-view">
-        <ScadPreview
-          renderer={renderer}
-          mainPath={prepared.mainPath}
-          source={prepared.source}
-          files={prepared.files}
-          presetFile={presets?.presetFile}
-          presetName={presetName}
-          onRenderStart={(request) => controller.renderStarted(request.presetName)}
-          onRenderComplete={(result) => {
-            controller.renderCompleted(result.model);
-            setElapsedMs(result.elapsedMs);
-            report(result.diagnostics);
-          }}
-          onError={(error) => {
-            controller.renderFailed();
-            report(error.diagnostics);
-          }}
-          onStatusChange={setStatus}
-        >
-          <div className={`mb-status mb-status-${status}`}>{statusText(status, elapsedMs)}</div>
-        </ScadPreview>
+      <div className={customizer.model ? "mb-body mb-body-customizer" : "mb-body"}>
+        <div className="mb-view">
+          <ScadPreview
+            renderer={renderer}
+            mainPath={prepared.mainPath}
+            source={prepared.source}
+            files={prepared.files}
+            presetFile={presets?.presetFile}
+            presetName={presetName}
+            defines={customizer.defines}
+            onRenderStart={(request) => controller.renderStarted(request.presetName, definesKeyOf(request.defines ?? {}))}
+            onRenderComplete={(result) => {
+              controller.renderCompleted(result.model);
+              setElapsedMs(result.elapsedMs);
+              report(result.diagnostics);
+            }}
+            onError={(error) => {
+              controller.renderFailed();
+              report(error.diagnostics);
+            }}
+            onStatusChange={setStatus}
+          >
+            <div className={`mb-status mb-status-${status}`}>{statusText(status, elapsedMs)}</div>
+          </ScadPreview>
+        </div>
+        {customizer.model && (
+          <Customizer
+            model={customizer.model}
+            plan={customizer.plan}
+            values={customizer.values}
+            errors={customizer.errors}
+            onChange={customizer.change}
+            onReset={customizer.reset}
+            onResetAll={customizer.resetAll}
+          />
+        )}
       </div>
       {notice && (
         <div className="mb-notice" role="status">

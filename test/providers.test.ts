@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { BindingPlan } from "@machineblocks/render-target/customizer";
 import { CompileService } from "../src/compile/compileService";
 import { AddonDiagnostics } from "../src/compile/diagnostics";
 import type { CompileOptions } from "../src/compile/types";
@@ -6,6 +7,7 @@ import { PreviewTracker } from "../src/preview/previewTracker";
 import {
   ModelPreviewProvider,
   PresetsPreviewProvider,
+  bindingPlanOf,
   generatedDefinition,
   parameterSetNames,
   presetTarget,
@@ -264,6 +266,51 @@ describe("ModelPreviewProvider.prepare", () => {
     model.info = { ...model.info, fqn: undefined };
     model.document = undefined;
     expect((await new ModelPreviewProvider(services).prepare(model)).blockName).toBe("Brick");
+  });
+
+  const sizeProperty = { kind: "property", name: "size", typeFqn: "acme.SizeXYZ", value: { kind: "literal", value: { x: 2 } } };
+  const plan: BindingPlan = { version: 1, block: "com.acme.examples.Brick", path: "leaf", properties: [], variables: [] };
+
+  it("adds the customizer from the typed model and the binding plan of the entry file", async () => {
+    const { services } = setup((options) => {
+      const compiled = compiledOutputs(options);
+      return { ...compiled, customizer: { "com/acme/examples/Brick.scad": plan } };
+    });
+    const typedBlockModel = vi.fn(async () =>
+      blockModel(BRICK_BML, { effectiveMembers: [sizeProperty] as never, typeDescriptions: {} }),
+    );
+    const prepared = await new ModelPreviewProvider({ ...services, typedBlockModel }).prepare(blockModel(BRICK_BML));
+    expect(typedBlockModel).toHaveBeenCalledWith(Uri.file(BRICK_BML));
+    expect(prepared.customizer).toEqual({
+      blockFqn: "com.acme.examples.Brick",
+      fields: [{ name: "size", typeFqn: "acme.SizeXYZ", value: { x: 2 } }],
+      types: {},
+      typesAvailable: true,
+    });
+    expect(prepared.bindingPlan).toEqual(plan);
+  });
+
+  it("falls back to the given model when the typed model is missing or fails", async () => {
+    const { services } = setup();
+    const given = blockModel(BRICK_BML, { effectiveMembers: [sizeProperty] as never });
+    const missing = await new ModelPreviewProvider({ ...services, typedBlockModel: async () => blockModel(BRICK_BML) }).prepare(given);
+    expect(missing.customizer).toMatchObject({ fields: [{ name: "size" }], typesAvailable: false });
+    expect(missing.bindingPlan).toBeUndefined();
+    const failing = await new ModelPreviewProvider({
+      ...services,
+      typedBlockModel: async () => {
+        throw new Error("no server");
+      },
+    }).prepare(given);
+    expect(failing.customizer?.fields).toHaveLength(1);
+    expect((await new ModelPreviewProvider(services).prepare(given)).customizer?.fields).toHaveLength(1);
+  });
+
+  it("finds binding plans by the entry's report path", () => {
+    const compiled = report({ files: [output(BRICK_SCAD)], customizer: { "com/acme/examples/Brick.scad": plan } });
+    expect(bindingPlanOf(compiled, BRICK_SCAD)).toEqual(plan);
+    expect(bindingPlanOf(compiled, `${OUT}/Plate.scad`)).toBeUndefined();
+    expect(bindingPlanOf(report({ files: [output(BRICK_SCAD)] }), BRICK_SCAD)).toBeUndefined();
   });
 });
 

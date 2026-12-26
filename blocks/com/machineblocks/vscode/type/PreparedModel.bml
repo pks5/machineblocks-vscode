@@ -1,6 +1,7 @@
 <vtype:PreparedModel xmlns="http://blockml.org/bml"
   xmlns:vtype="com.machineblocks.vscode.type"
   xmlns:rtype="com.machineblocks.scad.renderer.type"
+  xmlns:rapi="com.machineblocks.bml.target.render.api"
   xmlns:type="org.blockml.bml.type">
 
   <baseType>
@@ -58,5 +59,20 @@
         Short name of the previewed Block. Used for export file names and the 3MF title.
       </documentation>
     </blockName>
+    <customizer type="vtype:CustomizerModel">
+      <documentation>
+        Renderer-independent customizer fields of the previewed Block or Set. Only the
+        machineblocks.model preview sets it (vscode:Customizer).
+      </documentation>
+    </customizer>
+    <bindingPlan type="rapi:BindingPlan">
+      <documentation>
+        Binding plan of the compiled entry file, from the customizer entry of the
+        @machineblocks/cli compile report under the entry's report path. It belongs to the
+        geometry renderer's compile target (today machineblocks-v3-scad) and translates
+        customizer values into that renderer's input. Omitted when the report has none, for
+        example for a Set.
+      </documentation>
+    </bindingPlan>
   </properties>
 </vtype:PreparedModel>

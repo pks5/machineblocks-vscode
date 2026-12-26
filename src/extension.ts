@@ -5,6 +5,7 @@ import {
   window,
   workspace,
   type ExtensionContext,
+  type Uri,
 } from "vscode";
 import type { BlockmlExtensionApi, SupportedApiVersion } from "./blockmlApi";
 import { CompileService } from "./compile/compileService";
@@ -52,7 +53,12 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
   );
   const diagnostics = new AddonDiagnostics(languages.createDiagnosticCollection(DIAGNOSTIC_COLLECTION));
   const tracker = new PreviewTracker();
-  const services = { compiler, tracker, diagnostics };
+  const services = {
+    compiler,
+    tracker,
+    diagnostics,
+    typedBlockModel: (uri: Uri) => api.getBlockModel(uri, { includeTypeDescriptions: true }),
+  };
 
   context.subscriptions.push(
     compiler,

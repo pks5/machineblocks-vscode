@@ -69,6 +69,33 @@ describe("activate", () => {
     }
   });
 
+  it("asks the BlockML extension for type descriptions of a previewed model", async () => {
+    const root = await mkdtemp(join(tmpdir(), "mb-ext-"));
+    try {
+      await writeFile(join(root, "package.json"), JSON.stringify({ blockml: { library: "./blocks/Library.bml" } }));
+      const file = join(root, "blocks", "Brick.bml");
+      const scad = join(root, "scad", "Brick.scad");
+      const api = fakeApi();
+      extensions.registry.set("blockml.blockml", { activate: async () => api });
+      const compiler = fakeCompiler(() =>
+        report({
+          rootDir: root,
+          outDir: join(root, "scad"),
+          files: [{ path: "Brick.scad", absolutePath: scad, rootFile: false, content: "cube(1);\n" }],
+        }),
+      );
+      await activate(context() as never, { createCompiler: () => compiler });
+      const provider = api.providers.get("machineblocks.model") as { prepare(model: unknown): Promise<unknown> };
+      const uri = Uri.file(file);
+      await expect(provider.prepare({ uri: uri.toString(), info: { fqn: "a.Brick" }, diagnostics: [] })).resolves.toMatchObject({
+        customizer: { blockFqn: "a.Brick", fields: [] },
+      });
+      expect(api.getBlockModel).toHaveBeenCalledWith(expect.objectContaining({ fsPath: file }), { includeTypeDescriptions: true });
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   it("refreshes previews when the renderer or persist setting changes", async () => {
     const api = fakeApi();
     extensions.registry.set("blockml.blockml", { activate: async () => api });

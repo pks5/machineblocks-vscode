@@ -1,0 +1,49 @@
+<vtype:CustomizerModel xmlns="http://blockml.org/bml"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:lsp="org.blockml.bml.lsp"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    The renderer-independent input of the customizer
+  </is>
+  <documentation>
+    <![CDATA[
+    Part of vtype:PreparedModel.
+
+    - `fields` lists the public effective properties of the previewed Block or Set in
+      effective member order.
+    - `types` is the `typeDescriptions` table of `blockml/blockModel`, requested with
+      `includeTypeDescriptions` through the BlockML extension API.
+
+    When the installed BlockML extension or language server cannot return type descriptions,
+    `types` is empty and `typesAvailable` is false; the fields then fall back to plain editors
+    (vscode:Customizer).
+    ]]>
+  </documentation>
+  <properties>
+    <blockFqn type="type:Text">
+      <documentation>
+        FQN of the previewed definition.
+      </documentation>
+    </blockFqn>
+    <fields type="vtype:CustomizerField[]">
+      <documentation>
+        One field per public effective property.
+      </documentation>
+    </fields>
+    <types type="lsp:TypeDescription">
+      <documentation>
+        FQN-keyed table of TypeDescription, as returned in BlockModel.typeDescriptions.
+        TS type: Record of FQN to TypeDescription.
+      </documentation>
+    </types>
+    <typesAvailable type="type:Boolean">
+      <documentation>
+        False when the BlockML extension returned no type descriptions.
+      </documentation>
+    </typesAvailable>
+  </properties>
+</vtype:CustomizerModel>
