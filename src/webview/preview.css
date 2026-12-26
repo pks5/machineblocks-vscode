@@ -50,6 +50,22 @@
   border-bottom: 1px solid var(--vscode-panel-border);
 }
 
+.mb-config {
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+.mb-config-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mb-customizer .mb-config-row select {
+  flex: 1;
+  width: auto;
+}
+
 .mb-customizer-title {
   font-weight: 600;
   text-transform: uppercase;

@@ -1,4 +1,4 @@
-import type { BindingPlan, BindingStatus } from "@machineblocks/render-target/customizer";
+import type { BindingPlan, BindingStatus, PlanConfig } from "@machineblocks/render-target/customizer";
 import type { CustomizerField } from "../../shared/customizer";
 
 /** An edited value with the type it was edited for. */
@@ -13,6 +13,17 @@ export type StoredValues = Record<string, StoredValue>;
 export interface StoredCustomizer {
   blockFqn: string;
   values: StoredValues;
+  /** Chosen config profile id, when it is not the plan's default. */
+  configProfile?: string;
+}
+
+/** The chosen profile while the plan still offers it; the default profile counts as no choice. */
+export function profileChoice(config: PlanConfig | undefined, chosen: string | undefined): string | undefined {
+  return chosen !== undefined &&
+    chosen !== config?.defaultProfile &&
+    config?.profiles.some((profile) => profile.id === chosen)
+    ? chosen
+    : undefined;
 }
 
 export function typeKey(field: CustomizerField): string {

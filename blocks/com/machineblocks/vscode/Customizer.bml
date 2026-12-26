@@ -20,6 +20,24 @@
     The customizer is part of the `machineblocks.model` preview. It is not shown for preset
     catalogs (`machineblocks.presets`).
 
+    ## Config profile
+
+    Above the properties, a dropdown selects the config profile. The config profile is a
+    setting above the Block properties, not a field of the customizer: it selects one
+    ConfigProfile of the ConfigSet the compile resolved for the previewed file. The profiles,
+    their names and the preselected default come from the binding plan (rapi:PlanConfig).
+    The dropdown is shown only when the plan has a config.
+
+    The chosen profile id is passed to `encodeDefines` as its `configProfile` option
+    (rapi:EncodeDefinesOptions); how the renderer selects the profile is renderer data of the
+    plan, which the add-on does not read. For the reference renderer it becomes a define of the
+    file's profile variable, but another renderer may apply it differently. The default profile
+    is not passed, so the default renders the compiled file unchanged.
+
+    The choice is kept in the preview state like the property values and dropped when the
+    profile no longer exists. Choosing another ConfigSet is not part of the customizer: it would
+    need a recompile with another ConfigSet.
+
     ## Fields
 
     The fields are the public effective properties of the previewed definition, inherited
@@ -74,9 +92,9 @@
 
     ## Downloads
 
-    STL and 3MF downloads serialize the displayed model, so they include the edited values. A
-    download while the edited values are still rendering is refused with a notice, like a
-    download during a preset change.
+    STL and 3MF downloads serialize the displayed model, so they include the edited values and
+    the chosen config profile. A download while they are still rendering is refused with a
+    notice, like a download during a preset change.
 
     ## Layout
 
@@ -90,6 +108,12 @@
     </see>
     <see type="rapi:BindingPlan" relation="Requires">
       Translation data of the reference renderer.
+    </see>
+    <see type="rapi:PlanConfig" relation="Requires">
+      Profiles of the resolved ConfigSet for the config profile dropdown.
+    </see>
+    <see type="rapi:EncodeDefinesOptions" relation="Requires">
+      How the chosen profile reaches the renderer.
     </see>
     <see type="rcap:CustomizerBindings" relation="SeeAlso">
       How the render target builds the plan.

@@ -82,7 +82,7 @@
       </documentation>
     </description>
     <version type="type:Version">
-      <value>0.1.0</value>
+      <value>0.1.1</value>
       <documentation>
         Extension package version.
       </documentation>

@@ -85,6 +85,7 @@ function render(overrides: Partial<CustomizerProps> = {}): string {
       plan,
       values: {},
       errors: {},
+      onSelectProfile: vi.fn(),
       onChange: vi.fn(),
       onReset: vi.fn(),
       onResetAll: vi.fn(),
@@ -126,6 +127,22 @@ describe("Customizer", () => {
     expect(html).toContain("label: Not printable.");
     expect(html).toContain("Reset all (1)");
     expect(html).not.toContain("type descriptions");
+  });
+
+  it("shows the config profile choice above the properties only when the plan has a config", () => {
+    const config = {
+      configSet: "a.DefaultConfigSet",
+      profiles: [{ id: "fine", name: "Fine" }, { id: "standard" }],
+      defaultProfile: "fine",
+      variable: "configProfile",
+    };
+    const html = render({ plan: { ...plan, config }, configProfile: "standard", configError: "configProfile: Unknown." });
+    expect(html.indexOf("Config profile")).toBeLessThan(html.indexOf("Properties"));
+    expect(html).toContain('title="Profiles of a.DefaultConfigSet"');
+    expect(html).toContain('<option value="fine">Fine</option><option value="standard" selected="">standard</option>');
+    expect(html).toContain("configProfile: Unknown.");
+    expect(render({ plan: { ...plan, config } })).toContain('<option value="fine" selected="">Fine</option>');
+    expect(render()).not.toContain("Config profile");
   });
 
   it("explains JSON editing without type descriptions", () => {

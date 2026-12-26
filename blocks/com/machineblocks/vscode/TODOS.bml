@@ -96,7 +96,7 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="customizerSections">
           <summary><![CDATA[Add customizer sections beyond the Block properties]]></summary>
-          <description><![CDATA[Later sections may select a preset or a configuration set and may pass further values to the renderer. Model each section and its effect on rendering in vscode:Customizer before implementing it.]]></description>
+          <description><![CDATA[The config profile dropdown exists. Later sections may select a preset or another ConfigSet (a recompile with the configSet option, since the plan offers only the profiles of the resolved ConfigSet) and may pass further values to the renderer. Model each section and its effect on rendering in vscode:Customizer before implementing it.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="customizerEditors">
           <summary><![CDATA[Richer customizer editors: lists, suggestions, constraints]]></summary>

@@ -12,7 +12,7 @@ import type { CustomizerField } from "../shared/customizer";
 import type { PreparedModel, PreparedPresets } from "../shared/protocol";
 import { choosePreset, type PreviewController } from "./controller";
 import { Customizer } from "./customizer/Customizer";
-import { editedValues, retainValues, storedFor, typeKey, type StoredValues } from "./customizer/values";
+import { editedValues, profileChoice, retainValues, storedFor, typeKey, type StoredValues } from "./customizer/values";
 
 export interface PreviewAppProps {
   kind: "model" | "presets";
@@ -44,39 +44,57 @@ export function definesKeyOf(defines: Readonly<Record<string, unknown>>): string
   return Object.keys(defines).length > 0 ? JSON.stringify(defines) : "";
 }
 
+interface CustomizerState {
+  values: StoredValues;
+  configProfile?: string;
+}
+
 /** Customizer values and their translation by the renderer's binding plan. */
 function useCustomizer(prepared: PreparedModel, controller: PreviewController, enabled: boolean) {
   const model = enabled ? prepared.customizer : undefined;
   const plan = prepared.bindingPlan;
-  const [values, setValues] = useState<StoredValues>(() =>
-    model ? storedFor(controller.storedCustomizer(), model.blockFqn, model.fields) : {},
-  );
+  const [state, setState] = useState<CustomizerState>(() => {
+    const stored = controller.storedCustomizer();
+    return model
+      ? {
+          values: storedFor(stored, model.blockFqn, model.fields),
+          configProfile: stored?.blockFqn === model.blockFqn ? profileChoice(plan?.config, stored.configProfile) : undefined,
+        }
+      : { values: {} };
+  });
+  const { values, configProfile } = state;
 
-  useEffect(() => {
+  const update = (next: CustomizerState) => {
+    setState(next);
     if (model) {
-      setValues((current) => {
-        const kept = retainValues(current, model.fields);
-        controller.storeCustomizer({ blockFqn: model.blockFqn, values: kept });
-        return kept;
-      });
-    }
-  }, [controller, model]);
-
-  const update = (next: StoredValues) => {
-    setValues(next);
-    if (model) {
-      controller.storeCustomizer({ blockFqn: model.blockFqn, values: next });
+      controller.storeCustomizer({ blockFqn: model.blockFqn, ...next });
     }
   };
 
+  useEffect(() => {
+    if (model) {
+      setState((current) => {
+        const kept = {
+          values: retainValues(current.values, model.fields),
+          configProfile: profileChoice(plan?.config, current.configProfile),
+        };
+        controller.storeCustomizer({ blockFqn: model.blockFqn, ...kept });
+        return kept;
+      });
+    }
+  }, [controller, model, plan]);
+
   const encoded = useMemo(() => {
     const edited = editedValues(values);
-    return plan && Object.keys(edited).length > 0
-      ? encodeDefines(plan, edited)
+    return plan && (Object.keys(edited).length > 0 || configProfile !== undefined)
+      ? encodeDefines(plan, edited, configProfile !== undefined ? { configProfile } : undefined)
       : { defines: {}, errors: [], ignored: [] };
-  }, [plan, values]);
+  }, [plan, values, configProfile]);
   const errors = useMemo(
-    () => Object.fromEntries(encoded.errors.map((error) => [error.property, error.message])),
+    () =>
+      Object.fromEntries(
+        encoded.errors.filter((error) => error.source === "property").map((error) => [error.property, error.message]),
+      ),
     [encoded],
   );
 
@@ -85,14 +103,17 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
     plan,
     values,
     errors,
+    configProfile,
+    configError: encoded.errors.find((error) => error.source === "config")?.message,
     defines: encoded.defines,
     change: (field: CustomizerField, value: unknown) =>
-      update({ ...values, [field.name]: { typeKey: typeKey(field), value } }),
+      update({ ...state, values: { ...values, [field.name]: { typeKey: typeKey(field), value } } }),
     reset: (field: CustomizerField) => {
       const { [field.name]: _removed, ...rest } = values;
-      update(rest);
+      update({ ...state, values: rest });
     },
-    resetAll: () => update({}),
+    resetAll: () => update({ ...state, values: {} }),
+    selectProfile: (id: string) => update({ ...state, configProfile: profileChoice(plan?.config, id) }),
   };
 }
 
@@ -178,6 +199,9 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
             plan={customizer.plan}
             values={customizer.values}
             errors={customizer.errors}
+            configProfile={customizer.configProfile}
+            configError={customizer.configError}
+            onSelectProfile={customizer.selectProfile}
             onChange={customizer.change}
             onReset={customizer.reset}
             onResetAll={customizer.resetAll}

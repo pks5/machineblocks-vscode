@@ -113,13 +113,13 @@
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",
-    "@machineblocks/cli": "^0.3.7"
+    "@machineblocks/cli": "^0.3.8"
   },
   "devDependencies": {
     "@blockml/cli": "^0.9.25",
     "@blockml/lsp": "^0.9.25",
     "@blockml/parser": "^0.9.25",
-    "@machineblocks/render-target": "^0.3.7",
+    "@machineblocks/render-target": "^0.3.8",
     "@machineblocks/scad-react": "^0.1.2",
     "@machineblocks/scad-renderer": "^0.1.2",
     "@machineblocks/scad-renderer-wasm": "^0.1.2",

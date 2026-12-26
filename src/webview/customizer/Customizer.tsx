@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { BindingPlan, PlanConfig } from "@machineblocks/render-target/customizer";
 import type { CustomizerField, CustomizerModel } from "../../shared/customizer";
 import { accepts, alternativeIndex, defaultValue, editorFor, type Editor } from "./editors";
 import { fieldEffect, isEditable, type StoredValues } from "./values";
@@ -10,6 +10,10 @@ export interface CustomizerProps {
   values: StoredValues;
   /** Renderer errors by property name. */
   errors: Readonly<Record<string, string>>;
+  /** Chosen config profile; the plan's default when undefined. */
+  configProfile?: string;
+  configError?: string;
+  onSelectProfile(id: string): void;
   onChange(field: CustomizerField, value: unknown): void;
   onReset(field: CustomizerField): void;
   onResetAll(): void;
@@ -286,8 +290,43 @@ function FieldRow({ field, editor, plan, stored, error, onChange, onReset }: {
   );
 }
 
-/** The Properties section of the customizer. */
-export function Customizer({ model, plan, values, errors, onChange, onReset, onResetAll }: CustomizerProps) {
+/** Config profile choice of the ConfigSet the compile resolved; above the Block properties. */
+function ConfigProfileChoice({ config, chosen, error, onSelect }: {
+  config: PlanConfig;
+  chosen: string | undefined;
+  error: string | undefined;
+  onSelect(id: string): void;
+}) {
+  return (
+    <div className="mb-config">
+      <label className="mb-config-row" title={`Profiles of ${config.configSet}`}>
+        <span className="mb-customizer-title">Config profile</span>
+        <select value={chosen ?? config.defaultProfile} onChange={(event) => onSelect(event.target.value)}>
+          {config.profiles.map((profile) => (
+            <option key={profile.id} value={profile.id}>
+              {profile.name ?? profile.id}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error && <div className="mb-field-error">{error}</div>}
+    </div>
+  );
+}
+
+/** The customizer: the config profile above the Properties section. */
+export function Customizer({
+  model,
+  plan,
+  values,
+  errors,
+  configProfile,
+  configError,
+  onSelectProfile,
+  onChange,
+  onReset,
+  onResetAll,
+}: CustomizerProps) {
   const editors = useMemo(
     () => new Map(model.fields.map((field) => [field.name, editorFor(field, model.types)])),
     [model],
@@ -295,6 +334,9 @@ export function Customizer({ model, plan, values, errors, onChange, onReset, onR
   const edited = Object.keys(values).length;
   return (
     <aside className="mb-customizer" aria-label="Customizer">
+      {plan?.config && (
+        <ConfigProfileChoice config={plan.config} chosen={configProfile} error={configError} onSelect={onSelectProfile} />
+      )}
       <div className="mb-customizer-head">
         <span className="mb-customizer-title">Properties</span>
         {edited > 0 && (

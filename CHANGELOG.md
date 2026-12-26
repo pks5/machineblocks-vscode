@@ -6,8 +6,10 @@
   its BML type. Edited values are rendered through the binding plan of `@machineblocks/cli` and
   `encodeDefines` of `@machineblocks/render-target`, and are included in STL/3MF downloads. They
   are kept in the preview state only, never written to BML.
-- Dependencies: `@machineblocks/cli` 0.3.7, `@blockml/cli`/`@blockml/parser`/`@blockml/lsp`
-  0.9.25, `@machineblocks/render-target` 0.3.7.
+- **Config profile** dropdown above the customizer: selects a profile of the ConfigSet the compile
+  resolved. The renderer applies the choice (`encodeDefines` option `configProfile`).
+- Dependencies: `@machineblocks/cli` 0.3.8, `@blockml/cli`/`@blockml/parser`/`@blockml/lsp`
+  0.9.25, `@machineblocks/render-target` 0.3.8.
 - Documented the render-agnostic direction: OpenSCAD is the reference renderer; further renderers
   can follow, including several at once during transition phases.
 - Setting `machineblocks.renderer` selects the geometry renderer (currently only OpenSCAD WASM).

@@ -4,7 +4,15 @@ import type { PropertyDefinition } from "@blockml/bom";
 import { customizerField, customizerModel } from "../src/preview/customizerModel";
 import type { CustomizerField, TypeDescription } from "../src/shared/customizer";
 import { accepts, alternativeIndex, defaultValue, editorFor, typeLabel, type Editor } from "../src/webview/customizer/editors";
-import { editedValues, fieldEffect, isEditable, retainValues, storedFor, typeKey } from "../src/webview/customizer/values";
+import {
+  editedValues,
+  fieldEffect,
+  isEditable,
+  profileChoice,
+  retainValues,
+  storedFor,
+  typeKey,
+} from "../src/webview/customizer/values";
 import { blockModel } from "./helpers";
 
 const T = "org.blockml.bml.type";
@@ -315,9 +323,30 @@ describe("fieldEffect and encoding", () => {
     const result = encodeDefines(brickPlan, { size: { x: 4, y: 2, z: 1 }, baseColor: "#FF0000", offset: { x: 1 } });
     expect(result.defines).toEqual({ size: [4, 2, 1], baseColor: "#FF0000" });
     expect(result.ignored.map((value) => value.property)).toEqual(["offset"]);
-    expect(encodeDefines(brickPlan, { size: { x: 1 } }).errors).toEqual([
-      { property: "size", message: "size: Struct is missing y." },
+    expect(encodeDefines(brickPlan, { size: { x: 1 } }).errors).toMatchObject([
+      { source: "property", property: "size", message: "size: Struct is missing y." },
     ]);
+  });
+
+  const config = {
+    configSet: "com.acme.bml.test.DefaultConfigSet",
+    profiles: [{ id: "fine", name: "Fine" }, { id: "standard", name: "Standard" }],
+    defaultProfile: "fine",
+    variable: "configProfile",
+  };
+
+  it("keeps a profile choice only while the plan offers it and it is not the default", () => {
+    expect(profileChoice(config, "standard")).toBe("standard");
+    expect(profileChoice(config, "fine")).toBeUndefined();
+    expect(profileChoice(config, "gone")).toBeUndefined();
+    expect(profileChoice(config, undefined)).toBeUndefined();
+    expect(profileChoice(undefined, "standard")).toBeUndefined();
+  });
+
+  it("passes the chosen profile to the renderer without knowing its variable", () => {
+    const withConfig = { ...brickPlan, config };
+    expect(encodeDefines(withConfig, {}, { configProfile: "standard" }).defines).toEqual({ configProfile: "standard" });
+    expect(encodeDefines(brickPlan, {}, { configProfile: "standard" }).errors).toMatchObject([{ source: "config" }]);
   });
 });
 
