@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import type { MeshModel } from "@machineblocks/scad-renderer";
+import type { MeshModel } from "@machineblocks/geometry-engine";
 import type { PreviewRenderContext, SaveFileOptions } from "../src/blockmlApi";
-import { PreviewController, choosePreset, receivedFiles } from "../src/webview/controller";
+import { PreviewController, choosePreset } from "../src/webview/controller";
+import { parametersKeyOf, renderFailure } from "../src/webview/GeometryPreview";
 import { DOWNLOAD_3MF, DOWNLOAD_STL, fileBaseName, runExport } from "../src/webview/exportActions";
 
 const triangle: MeshModel = { positions: new Float32Array([0, 0, 0, 10, 0, 0, 0, 10, 0]) };
@@ -66,7 +67,7 @@ describe("runExport", () => {
     expect(
       await runExport(
         DOWNLOAD_STL,
-        { blockName: "B", definesKey: '{"size":[1,1,1]}', rendered: { model: triangle }, rendering: false },
+        { blockName: "B", parametersKey: '{"size":[1,1,1]}', rendered: { model: triangle }, rendering: false },
         saveFile,
       ),
     ).toMatchObject({ kind: "unavailable", message: expect.stringContaining("customized values") });
@@ -127,7 +128,7 @@ describe("PreviewController", () => {
     expect(controller.storedPreset()).toBe("P");
     controller.presetName = undefined;
 
-    controller.definesKey = "new";
+    controller.parametersKey = "new";
     controller.renderStarted(undefined, "old");
     controller.renderCompleted(triangle);
     await controller.runAction(DOWNLOAD_STL);
@@ -149,26 +150,35 @@ describe("PreviewController", () => {
     vi.mocked(context.saveFile).mockRejectedValueOnce("plain");
     await controller.runAction(DOWNLOAD_STL);
     expect(controller.getNotice()).toBe("Saving failed: plain");
-    controller.reportDiagnostics([{ severity: "warning", message: "w" }]);
-    expect(context.posted).toEqual([{ type: "scadDiagnostics", diagnostics: [{ severity: "warning", message: "w" }] }]);
-  });
-
-  it("restores binary file contents delivered as other buffer types", () => {
-    const bytes = new Uint8Array([60, 115, 118, 103]);
-    const files = receivedFiles([
-      { path: "/a.scad", content: "cube();" },
-      { path: "/b.svg", content: bytes },
-      { path: "/c.svg", content: bytes.buffer },
-      { path: "/d.svg", content: new DataView(bytes.buffer, 1, 2) },
+    controller.reportDiagnostics("openscad-wasm", [{ severity: "warning", message: "w" }]);
+    expect(context.posted).toEqual([
+      { type: "engineDiagnostics", engineId: "openscad-wasm", diagnostics: [{ severity: "warning", message: "w" }] },
     ]);
-    expect(files.map((file) => file.content)).toEqual(["cube();", bytes, bytes, new Uint8Array([115, 118])]);
-    expect(files.every((file) => typeof file.content === "string" || file.content.constructor === Uint8Array)).toBe(true);
-    expect(() => receivedFiles([{ path: "/e.svg", content: { 0: 1 } }])).toThrow("Unsupported content of /e.svg.");
   });
 
   it("chooses a stored preset only when it still exists", () => {
     expect(choosePreset(["a", "b"], "b")).toBe("b");
     expect(choosePreset(["a", "b"], "gone")).toBe("a");
     expect(choosePreset([], undefined)).toBeUndefined();
+  });
+});
+
+describe("GeometryPreview helpers", () => {
+  it("keys engine parameters, with no parameters as the empty key", () => {
+    expect(parametersKeyOf(undefined)).toBe("");
+    expect(parametersKeyOf({ size: [1, 1, 1] })).toBe('{"size":[1,1,1]}');
+  });
+
+  it("recognizes engine errors by shape, since engines bring their own classes", () => {
+    const diagnostics = [{ severity: "error" as const, message: "bad", line: 3 }];
+    expect(renderFailure(Object.assign(new Error("Render failed"), { diagnostics }))).toEqual({
+      message: "Render failed",
+      diagnostics,
+    });
+    expect(renderFailure(new Error("plain"))).toEqual({
+      message: "plain",
+      diagnostics: [{ severity: "error", message: "plain" }],
+    });
+    expect(renderFailure("text").diagnostics).toEqual([{ severity: "error", message: "text" }]);
   });
 });

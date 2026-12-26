@@ -1,0 +1,63 @@
+<vscode:GeometryEngine xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A geometry engine the add-on knows and can install
+  </is>
+  <isnot>
+    A BlockML preview contribution; those are vscode:contribution.PreviewRenderer
+  </isnot>
+  <documentation>
+    <![CDATA[
+    One entry of the engine catalog on vscode:MachineBlocksExtension. The user selects an engine
+    with `machineblocks.geometryEngine` by `engineId`. Distinct from the BlockML preview
+    renderers (`machineblocks.model`, `machineblocks.presets`), which only decide which preview
+    UI a Block type uses.
+
+    The add-on knows engines only through the geometry engine contract (gdoc:EngineContract):
+    an npm package with a `machineblocks.geometryEngine` manifest, a host part and a webview
+    part. It does not know what an engine compiles, collects or renders. The engine's code is
+    not part of the add-on; vscode:EngineInstallation installs the package `packageName` in a
+    version matching `versionRange` on first use.
+    ]]>
+  </documentation>
+  <references>
+    <see type="gdoc:EngineContract" relation="Requires">
+      What an engine package provides.
+    </see>
+    <see type="vscode:EngineInstallation" relation="SeeAlso">
+      How the package is installed and loaded.
+    </see>
+    <see type="vscode:RenderAgnostic" relation="SeeAlso">
+      Why the add-on treats geometry engines as replaceable.
+    </see>
+  </references>
+  <properties>
+    <engineId type="type:Text">
+      <documentation>
+        Setting value; equal to the id in the package's manifest, for example openscad-wasm.
+      </documentation>
+    </engineId>
+    <displayName type="type:Text">
+      <documentation>
+        Name shown in the Settings UI and in messages.
+      </documentation>
+    </displayName>
+    <packageName type="type:Text">
+      <documentation>
+        npm package of the engine.
+      </documentation>
+    </packageName>
+    <versionRange type="type:Text">
+      <documentation>
+        Caret range of package versions this add-on version accepts, for example ^3.0.1.
+      </documentation>
+    </versionRange>
+  </properties>
+</vscode:GeometryEngine>

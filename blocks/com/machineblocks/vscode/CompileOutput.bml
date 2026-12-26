@@ -17,8 +17,9 @@
     <![CDATA[
     Compiling a Block, Set or BlockPresets catalog produces a compile result (today `.scad`,
     `.scad.map` and preset `.json`). That result is always held in the extension host memory.
-    The preview is built from this memory content: `prepare` collects the files the renderer
-    needs from the in-memory compile, then from the project libraries on disk.
+    The preview is built from this memory content: the geometry engine reads the files it needs
+    through the engine context of `prepare`, which serves compile output from memory and
+    everything else, such as project libraries, from disk (vtype:PreparedModel).
 
     The setting `settingKey` (`machineblocks.persistCompileOutput`) decides whether the same
     compile result is also written to the project's output directory:
@@ -26,7 +27,7 @@
     - `true` (default): after a successful in-memory compile the add-on writes the files, as
       compile-on-save did before this setting existed.
     - `false`: nothing is written. Existing files in the output directory are ignored by the
-      preview, so a stale `.scad` cannot replace the in-memory compile.
+      preview, so a stale output file cannot replace the in-memory compile.
 
     `@machineblocks/cli` `compile` is called with `write: false`, which returns file contents
     in the `CompileReport`. Persisting is a separate write of those contents. Compile-on-save

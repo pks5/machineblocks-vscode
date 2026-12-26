@@ -1,13 +1,7 @@
 import { FileSystemError, Uri, workspace } from "vscode";
-import { collectScadFiles, type CollectedScad } from "@machineblocks/scad-renderer";
+import type { EngineFileReader } from "@machineblocks/geometry-engine";
 import type { CompileService } from "../compile/compileService";
 import { persistCompileOutput } from "../settings";
-import { collectionProblem } from "./errors";
-
-/** Forward-slash absolute path, as collectScadFiles expects on every platform. */
-export function toScadPath(fsPath: string): string {
-  return fsPath.replace(/\\/g, "/");
-}
 
 /**
  * File bytes as a plain Uint8Array: the extension host returns Node.js Buffers, which do not
@@ -32,7 +26,7 @@ export async function readWorkspaceFile(path: string): Promise<Uint8Array | unde
 export function compileOutputReader(
   compiler: CompileService,
   persist: () => boolean = persistCompileOutput,
-): (path: string) => Promise<string | Uint8Array | undefined> {
+): EngineFileReader {
   return async (filePath) => {
     const memory = compiler.content(filePath);
     if (memory !== undefined) {
@@ -43,21 +37,4 @@ export function compileOutputReader(
     }
     return readWorkspaceFile(filePath);
   };
-}
-
-/** Collects a compiled entry file with everything it uses. */
-export function collectScad(
-  scadPath: string,
-  readFile: (path: string) => Promise<string | Uint8Array | undefined> = readWorkspaceFile,
-): Promise<CollectedScad> {
-  return collectScadFiles(toScadPath(scadPath), readFile);
-}
-
-/** Throws when the collected files cannot be rendered. */
-export function assertRenderable(scadPath: string, collected: CollectedScad): CollectedScad {
-  const problem = collectionProblem(scadPath, collected);
-  if (problem) {
-    throw new Error(problem);
-  }
-  return collected;
 }

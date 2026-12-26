@@ -1,0 +1,53 @@
+<vtype:PreparedEngine xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    What the webview needs to load the selected geometry engine
+  </is>
+  <documentation>
+    <![CDATA[
+    Part of vtype:PreparedModel. The webview defines the engine registry
+    (`globalThis.machineblocksGeometryEngines`) before it loads anything, loads `script` once
+    per URL with a script element, and creates one engine view per preview page with
+    `baseUrl`. When a later payload names another script, the old view is disposed and the new
+    script is loaded (vscode:EngineInstallation).
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:EngineInstallation" relation="SeeAlso">
+      Where the URLs come from.
+    </see>
+  </references>
+  <properties>
+    <id type="type:Text">
+      <documentation>
+        Engine id, the value the script registers. (required)
+      </documentation>
+    </id>
+    <displayName type="type:Text">
+      <documentation>
+        Engine name for status and messages. (required)
+      </documentation>
+    </displayName>
+    <version type="type:Version">
+      <documentation>
+        Package version in use. (required)
+      </documentation>
+    </version>
+    <script type="type:Text">
+      <documentation>
+        Webview URL of the engine's webview part. (required)
+      </documentation>
+    </script>
+    <baseUrl type="type:Text">
+      <documentation>
+        Webview URL of the engine package root, with a trailing slash. (required)
+      </documentation>
+    </baseUrl>
+  </properties>
+</vtype:PreparedEngine>

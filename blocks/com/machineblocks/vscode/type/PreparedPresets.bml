@@ -16,14 +16,15 @@
     - T is `document.block.baseTypeExpression.typeArguments[0]` of the BlockModel, a named type
       reference. A catalog that binds T through an intermediate generic has no type argument
       there; `prepare` then fails with a message instead of guessing.
-    - The inherited `CollectedScad` fields and `scadPath` describe the compiled output of T,
-      ensured with `compile({ selector: T, write: false })` and held in memory
-      (CompileOutput). `blockName` is the short name of T.
-    - The preset file is the `.json` the compiler produces for the catalog at the path of T
-      (next to T's `.scad`), taken from the catalog's own in-memory `CompileReport`.
+    - T is compiled with `compile({ selector: T, write: false })`, the catalog file with
+      `compile({ file, write: false })`, both held in memory (vscode:CompileOutput) and reused
+      like the compiles of vtype:PreparedModel.
+    - The engine's `preparePresets` receives both outputs and returns the payload and the names
+      of the parameter sets. `blockName` is the short name of T. There is no customizer and no
+      customization plan.
 
-    The webview renders T with `presetFile` and the selected `presetName`; exports use the model
-    of the selected preset.
+    The webview renders the payload with the selected parameter set; exports use the model of
+    the selected set.
     ]]>
   </documentation>
   <properties>
@@ -32,21 +33,11 @@
         FQN of T.
       </documentation>
     </targetFqn>
-    <presetFile type="type:Text">
-      <documentation>
-        Text of the compiled OpenSCAD Customizer parameter file.
-      </documentation>
-    </presetFile>
-    <presetFilePath type="type:FilePath">
-      <documentation>
-        Absolute path of the compiled parameter file.
-      </documentation>
-    </presetFilePath>
   </properties>
   <aggregations>
     <parameterSets type="type:TextEntity[]">
       <documentation>
-        Names of the parameter sets in presetFile, in file order. Values for presetName.
+        Names of the parameter sets, in the engine's order; the preset dropdown lists them.
       </documentation>
     </parameterSets>
   </aggregations>

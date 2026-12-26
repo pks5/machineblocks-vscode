@@ -4,6 +4,9 @@ import type { CompileOptions, MachineBlocksCompileReport } from "@machineblocks/
 export type CompileReport = MachineBlocksCompileReport;
 export type { CompileOptions };
 
+/** The only render target @machineblocks/cli compiles. */
+export const CLI_COMPILE_TARGET = "machineblocks-v3-scad";
+
 /** Runs @machineblocks/cli compile somewhere off the extension host thread. */
 export interface Compiler {
   compile(options: CompileOptions): Promise<CompileReport>;

@@ -308,6 +308,11 @@
   font-weight: 600;
 }
 
+.mb-engine-error {
+  padding: 12px;
+  color: var(--vscode-errorForeground);
+}
+
 .mb-error .mb-severity {
   color: var(--vscode-errorForeground);
 }

@@ -4,11 +4,22 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../src/extension";
 import { Uri, createTextDocument, extensions, languages, mock, outputLines, window } from "./mocks/vscode";
+import { writePackage } from "./engineFixtures";
 import { error, fakeApi, fakeCompiler, report } from "./helpers";
 
 function context() {
-  return { subscriptions: [] as { dispose(): void }[], extensionPath: "/ext" };
+  return {
+    subscriptions: [] as { dispose(): void }[],
+    extensionPath: "/ext",
+    globalStorageUri: Uri.file(join(tmpdir(), "mb-ext-storage-unused")),
+  };
 }
+
+const offline = {
+  install: async () => {
+    throw new Error("offline.");
+  },
+};
 
 describe("activate", () => {
   beforeEach(() => mock.reset());
@@ -31,7 +42,7 @@ describe("activate", () => {
     extensions.registry.set("blockml.blockml", { activate: vi.fn(async () => api) });
     const compiler = fakeCompiler(() => report({ success: false, diagnostics: [] }));
     const ctx = context();
-    await activate(ctx as never, { createCompiler: () => compiler });
+    await activate(ctx as never, { createCompiler: () => compiler, engineOptions: offline });
     expect([...api.providers.keys()]).toEqual(["machineblocks.model", "machineblocks.presets"]);
     expect(languages.collections.map((collection) => collection.name)).toEqual(["machineblocks"]);
 
@@ -54,7 +65,7 @@ describe("activate", () => {
       const compiler = fakeCompiler(() =>
         report({ rootDir: root, success: false, diagnostics: [error("Bad output path.", file)] }),
       );
-      await activate(context() as never, { createCompiler: () => compiler });
+      await activate(context() as never, { createCompiler: () => compiler, engineOptions: offline });
 
       mock.save(createTextDocument(Uri.file(file)));
       await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalled());
@@ -84,10 +95,21 @@ describe("activate", () => {
           files: [{ path: "Brick.scad", absolutePath: scad, rootFile: false, content: "cube(1);\n" }],
         }),
       );
-      await activate(context() as never, { createCompiler: () => compiler });
-      const provider = api.providers.get("machineblocks.model") as { prepare(model: unknown): Promise<unknown> };
+      const engine = await writePackage(join(root, "engine"));
+      await activate(context() as never, {
+        createCompiler: () => compiler,
+        engineOptions: { ...offline, localPath: () => engine },
+      });
+      const provider = api.providers.get("machineblocks.model") as {
+        prepare(model: unknown, token: unknown, preview: unknown): Promise<unknown>;
+      };
       const uri = Uri.file(file);
-      await expect(provider.prepare({ uri: uri.toString(), info: { fqn: "a.Brick" }, diagnostics: [] })).resolves.toMatchObject({
+      const preview = { uri, rendererId: "machineblocks.model", asWebviewUri: (target: Uri) => target };
+      await expect(
+        provider.prepare({ uri: uri.toString(), info: { fqn: "a.Brick" }, diagnostics: [] }, {}, preview),
+      ).resolves.toMatchObject({
+        engine: { id: "openscad-wasm", version: "3.0.1" },
+        payload: { entry: "Brick.scad" },
         customizer: { blockFqn: "a.Brick", fields: [] },
       });
       expect(api.getBlockModel).toHaveBeenCalledWith(expect.objectContaining({ fsPath: file }), { includeTypeDescriptions: true });
@@ -96,18 +118,20 @@ describe("activate", () => {
     }
   });
 
-  it("refreshes previews when the renderer or persist setting changes", async () => {
+  it("refreshes previews when the geometry engine or persist setting changes", async () => {
     const api = fakeApi();
     extensions.registry.set("blockml.blockml", { activate: async () => api });
     const ctx = context();
-    await activate(ctx as never, { createCompiler: () => fakeCompiler() });
+    await activate(ctx as never, { createCompiler: () => fakeCompiler(), engineOptions: offline });
     mock.changeConfiguration("machineblocks.compileOnSave");
     expect(api.refreshPreviews).not.toHaveBeenCalled();
-    mock.changeConfiguration("machineblocks.renderer");
+    mock.changeConfiguration("machineblocks.geometryEngine");
     await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalled());
+    mock.changeConfiguration("machineblocks.geometryEnginePath");
+    await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalledTimes(2));
     mock.setConfiguration("machineblocks.persistCompileOutput", true);
     mock.changeConfiguration("machineblocks.persistCompileOutput");
-    await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalledTimes(3));
     ctx.subscriptions.forEach((subscription) => subscription.dispose());
   });
 });

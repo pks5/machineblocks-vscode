@@ -1,45 +1,30 @@
 import { createRoot, type Root } from "react-dom/client";
-import { createOpenScadWasmRenderer } from "@machineblocks/scad-renderer-wasm";
-import type { ScadRenderer } from "@machineblocks/scad-renderer";
+import type { GeometryEngineView } from "@machineblocks/geometry-engine";
 import type { PreviewRenderContext, PreviewRenderer } from "../blockmlApi";
-import {
-  MODEL_RENDERER_ID,
-  PRESETS_RENDERER_ID,
-  OPENSCAD_WASM_RENDERER,
-  type PreparedModel,
-} from "../shared/protocol";
-import { PreviewController, receivedFiles } from "./controller";
+import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID, type PreparedModel } from "../shared/protocol";
+import { PreviewController } from "./controller";
+import { EngineLoader } from "./engineLoader";
 import { PreviewApp } from "./PreviewApp";
 import "./preview.css";
 
-// document.currentScript is only set while this script runs for the first time.
-const scriptUrl = (document.currentScript as HTMLScriptElement | null)?.src ?? document.baseURI;
-
-let sharedRenderer: ScadRenderer | undefined;
-let sharedRendererId: string | undefined;
-
-/** One geometry renderer per page, chosen by the host setting. */
-function pageRenderer(rendererId: string): ScadRenderer {
-  if (rendererId !== OPENSCAD_WASM_RENDERER) {
-    throw new Error(
-      `The geometry renderer "${rendererId}" is not available. OpenSCAD WASM is the reference renderer.`,
-    );
-  }
-  if (!sharedRenderer || sharedRendererId !== rendererId) {
-    sharedRenderer?.dispose();
-    sharedRenderer = createOpenScadWasmRenderer({
-      scriptUrl: new URL("openscad/openscad.js", scriptUrl).href,
-      wasmUrl: new URL("openscad/openscad.wasm", scriptUrl).href,
-    });
-    sharedRendererId = rendererId;
-  }
-  return sharedRenderer;
-}
+const engines = new EngineLoader();
 
 function createRenderer(kind: "model" | "presets"): PreviewRenderer<HTMLElement> {
   let root: Root | undefined;
   let controller: PreviewController | undefined;
   let context: PreviewRenderContext | undefined;
+  let view: { script: string; created: Promise<GeometryEngineView> } | undefined;
+  let renders = 0;
+
+  /** One engine view per preview page; a payload of another engine script replaces it. */
+  function viewFor(prepared: PreparedModel): Promise<GeometryEngineView> {
+    if (view?.script !== prepared.engine.script) {
+      const previous = view;
+      view = { script: prepared.engine.script, created: engines.createView(prepared.engine) };
+      void previous?.created.then((old) => old.dispose(), () => undefined);
+    }
+    return view.created;
+  }
 
   return {
     render(container, data, renderContext) {
@@ -55,22 +40,35 @@ function createRenderer(kind: "model" | "presets"): PreviewRenderer<HTMLElement>
         return;
       }
       root ??= createRoot(container);
-      root.render(
-        <PreviewApp
-          kind={kind}
-          prepared={{ ...prepared, files: receivedFiles(prepared.files) }}
-          controller={controller}
-          context={context!}
-          renderer={pageRenderer(prepared.geometryRenderer)}
-        />,
+      const render = ++renders;
+      const target = root;
+      viewFor(prepared).then(
+        (engineView) => {
+          if (render === renders) {
+            target.render(
+              <PreviewApp kind={kind} prepared={prepared} controller={controller!} context={context!} view={engineView} />,
+            );
+          }
+        },
+        (error: unknown) => {
+          if (view?.script === prepared.engine.script) {
+            view = undefined;
+          }
+          if (render === renders) {
+            target.render(
+              <div className="mb-engine-error" role="alert">
+                {prepared.engine.displayName}: {error instanceof Error ? error.message : String(error)}
+              </div>,
+            );
+          }
+        },
       );
     },
     dispose() {
       controller?.post({ type: "detach" });
       root?.unmount();
-      sharedRenderer?.dispose();
-      sharedRenderer = undefined;
-      sharedRendererId = undefined;
+      void view?.created.then((engineView) => engineView.dispose(), () => undefined);
+      view = undefined;
     },
   };
 }

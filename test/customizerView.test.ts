@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { CustomizationPlan } from "@machineblocks/geometry-engine";
 import type { CustomizerModel, TypeDescription } from "../src/shared/customizer";
 import { Customizer, type CustomizerProps } from "../src/webview/customizer/Customizer";
 import { typeKey } from "../src/webview/customizer/values";
@@ -67,14 +67,10 @@ const model: CustomizerModel = {
   ],
 };
 
-const plan: BindingPlan = {
-  version: 1,
-  block: "a.Brick",
-  path: "leaf",
-  variables: [],
+const plan: CustomizationPlan = {
   properties: [
-    { name: "size", status: "bound", declaredBy: "a.Brick" },
-    { name: "studs", status: "notEmitted", declaredBy: "x", reason: "Inherited." },
+    { name: "size", effective: true },
+    { name: "studs", effective: false, reason: "Inherited." },
   ],
 };
 
@@ -138,7 +134,6 @@ describe("Customizer", () => {
       configSet: "a.DefaultConfigSet",
       profiles: [{ id: "fine", name: "Fine" }, { id: "standard" }],
       defaultProfile: "fine",
-      variable: "configProfile",
     };
     const html = render({ plan: { ...plan, config }, configProfile: "standard", configError: "configProfile: Unknown." });
     expect(html.indexOf("Config profile")).toBeLessThan(html.indexOf("Properties"));

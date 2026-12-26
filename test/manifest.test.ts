@@ -1,17 +1,17 @@
-import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse } from "@blockml/parser";
 import { describe, expect, it } from "vitest";
 import { DIAGNOSTIC_COLLECTION, REPORTED_ORIGINS } from "../src/compile/diagnostics";
 import { COMPILE_ON_SAVE_SETTING, RENDERABLE_BASE_TYPES } from "../src/compileOnSave";
+import { DEFAULT_ENGINE_ID, GEOMETRY_ENGINES } from "../src/engine/catalog";
+import { ENGINE_STORAGE_DIRECTORY } from "../src/engine/geometryEngines";
+import { NPM_REGISTRY } from "../src/engine/installer";
 import {
-  AVAILABLE_RENDERERS,
-  OPENSCAD_WASM_RENDERER,
+  GEOMETRY_ENGINE_PATH_SETTING,
+  GEOMETRY_ENGINE_SETTING,
   PERSIST_COMPILE_OUTPUT_SETTING,
-  RENDERER_SETTING,
 } from "../src/settings";
-import { LIBRARY_ASSET_DIRECTORY, LIBRARY_PACKAGE } from "../src/preview/libraryAssets";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "../src/shared/protocol";
 import { DOWNLOAD_3MF, DOWNLOAD_STL } from "../src/webview/exportActions";
 
@@ -64,10 +64,6 @@ function values(instance: Instance): Record<string, string> {
   return Object.fromEntries(
     Object.entries(instance.memberValues ?? {}).map(([key, literal]) => [key, text(literal)]),
   );
-}
-
-function sha256(file: string): string {
-  return createHash("sha256").update(readFileSync(join(ROOT, file))).digest("hex");
 }
 
 const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8"));
@@ -154,21 +150,39 @@ describe("MachineBlocksExtension.bml and package.json", () => {
   });
 });
 
-describe("CompileOutput.bml and GeometryRenderer settings", () => {
-  it("matches the persist setting and the only available renderer", () => {
+describe("CompileOutput.bml", () => {
+  it("matches the persist setting", () => {
     const compileOutput = members("CompileOutput.bml");
     expect(text(compileOutput.get("settingKey")?.value)).toBe(PERSIST_COMPILE_OUTPUT_SETTING);
     expect(text(compileOutput.get("cliWrite")?.value)).toBe("false");
-    expect(manifest.contributes.configuration.properties[RENDERER_SETTING].enum).toEqual(AVAILABLE_RENDERERS);
-    expect(manifest.contributes.configuration.properties[RENDERER_SETTING].default).toBe(OPENSCAD_WASM_RENDERER);
-    const extensionRenderers = instances(extension.get("geometryRenderers")?.composition).map(values);
-    expect(extensionRenderers.map((renderer) => renderer.rendererId)).toEqual(AVAILABLE_RENDERERS);
-    expect(extensionRenderers[0]).toMatchObject({
-      rendererId: OPENSCAD_WASM_RENDERER,
-      compileTarget: "machineblocks-v3-scad",
-      reference: "true",
-      available: "true",
-    });
+  });
+});
+
+describe("EngineInstallation.bml and the geometry engine catalog", () => {
+  const installation = members("EngineInstallation.bml");
+  const property = (name: string) => text(installation.get(name)?.value);
+  const settings = manifest.contributes.configuration.properties;
+
+  it("matches the settings, the registry, and the storage directory", () => {
+    expect(property("settingKey")).toBe(GEOMETRY_ENGINE_SETTING);
+    expect(property("localPathSettingKey")).toBe(GEOMETRY_ENGINE_PATH_SETTING);
+    expect(property("registry")).toBe(NPM_REGISTRY);
+    expect(property("storageDirectory")).toBe(ENGINE_STORAGE_DIRECTORY);
+  });
+
+  it("offers every known engine in the setting, the first as default", () => {
+    const known = instances(extension.get("geometryEngines")?.composition).map(values);
+    expect(
+      GEOMETRY_ENGINES.map(({ id, displayName, packageName, versionRange }) => ({
+        engineId: id,
+        displayName,
+        packageName,
+        versionRange,
+      })),
+    ).toEqual(known);
+    expect(settings[GEOMETRY_ENGINE_SETTING].enum).toEqual(GEOMETRY_ENGINES.map((engine) => engine.id));
+    expect(settings[GEOMETRY_ENGINE_SETTING].default).toBe(DEFAULT_ENGINE_ID);
+    expect(settings[GEOMETRY_ENGINE_PATH_SETTING].default).toBe("");
   });
 });
 
@@ -181,41 +195,5 @@ describe("CompileOnSave.bml", () => {
     expect(text(compileOnSave.get("diagnosticCollection")?.value)).toBe(DIAGNOSTIC_COLLECTION);
     expect(entities(compileOnSave.get("renderableBaseTypes")?.composition)).toEqual(RENDERABLE_BASE_TYPES);
     expect(entities(compileOnSave.get("reportedOrigins")?.composition)).toEqual(REPORTED_ORIGINS);
-  });
-});
-
-describe("LibraryAssets.bml", () => {
-  it("matches the code", () => {
-    const assets = members("LibraryAssets.bml");
-    expect(text(assets.get("packageName")?.value)).toBe(LIBRARY_PACKAGE);
-    expect(text(assets.get("assetDirectory")?.value)).toBe(LIBRARY_ASSET_DIRECTORY);
-  });
-});
-
-describe("OpenScadRuntime.bml", () => {
-  const runtime = members("OpenScadRuntime.bml");
-  const property = (name: string) => text(runtime.get(name)?.value);
-
-  it("describes the shipped, unmodified runtime files", () => {
-    expect(sha256(property("scriptPath"))).toBe(property("scriptSha256"));
-    expect(sha256(property("wasmPath"))).toBe(property("wasmSha256"));
-  });
-
-  it("ships the license texts, notices, and source offer", () => {
-    for (const file of ["COPYING", "GPL-3.0.txt", "NOTICE.md", "SOURCE.md"]) {
-      expect(existsSync(join(ROOT, property("licenseDirectory"), file)), file).toBe(true);
-    }
-    const source = readFileSync(join(ROOT, property("licenseDirectory"), "SOURCE.md"), "utf8");
-    expect(source).toContain(property("sourceRevision"));
-    expect(source).toContain(property("archiveUrl"));
-    expect(source).toContain(property("archiveSha256"));
-  });
-
-  it("is loaded by the webview from the paths it names", () => {
-    const main = readFileSync(join(ROOT, "src/webview/main.tsx"), "utf8");
-    expect(property("scriptPath")).toBe("./media/openscad/openscad.js");
-    expect(property("wasmPath")).toBe("./media/openscad/openscad.wasm");
-    expect(main).toContain('"openscad/openscad.js"');
-    expect(main).toContain('"openscad/openscad.wasm"');
   });
 });

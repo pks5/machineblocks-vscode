@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeDefines, type BindingPlan } from "@machineblocks/render-target/customizer";
+import type { CustomizationPlan } from "@machineblocks/geometry-engine";
 import type { PropertyDefinition } from "@blockml/bom";
 import { customizerField, customizerModel } from "../src/preview/customizerModel";
 import type { CustomizerField, TypeDescription } from "../src/shared/customizer";
@@ -260,51 +260,14 @@ describe("customizer values", () => {
   });
 });
 
-/** Binding plan of Brick in ../mb-test2 as @machineblocks/cli 0.3.7 reports it. */
-const brickPlan: BindingPlan = {
-  version: 1,
-  block: "com.acme.bml.test.examples.Brick",
-  path: "leaf",
+/** Customization plan of Brick in ../mb-test2 as the OpenSCAD WASM engine reports it. */
+const brickPlan: CustomizationPlan = {
   properties: [
-    {
-      name: "offset",
-      status: "notEmitted",
-      declaredBy: "com.machineblocks.bml.core.CompositeBlock",
-      typeFqn: "com.machineblocks.bml.type.OffsetXYZ",
-      reason: "Inherited from com.machineblocks.bml.core.CompositeBlock.",
-    },
-    {
-      name: "size",
-      status: "bound",
-      declaredBy: "com.acme.bml.test.examples.Brick",
-      typeFqn: "com.machineblocks.bml.type.SizeXYZ",
-      value: { x: 2, y: 4, z: 3 },
-      feeds: ["size"],
-      binding: {
-        kind: "direct",
-        variable: "size",
-        codec: {
-          kind: "scalar",
-          type: "com.machineblocks.bml.type.SizeXYZ",
-          shape: { kind: "vector", vectorFields: ["x", "y", "z"] },
-        },
-      },
-      defaults: { size: [2, 4, 3] },
-    },
-    {
-      name: "baseColor",
-      status: "bound",
-      declaredBy: "com.acme.bml.test.examples.Brick",
-      typeFqn: "org.blockml.bml.type.Color",
-      value: "#EAC645",
-      feeds: ["baseColor"],
-      binding: { kind: "direct", variable: "baseColor", codec: { kind: "scalar", type: "org.blockml.bml.type.Color", color: true } },
-      defaults: { baseColor: "#EAC645" },
-    },
-    { name: "height", status: "derived", declaredBy: "x", expression: "size.z * 3" },
-    { name: "odd", status: "unsupported", declaredBy: "x" },
+    { name: "offset", effective: false, reason: "Inherited from com.machineblocks.bml.core.CompositeBlock." },
+    { name: "size", effective: true },
+    { name: "height", effective: false, reason: "Derived from size.z * 3." },
+    { name: "odd", effective: false },
   ],
-  variables: [{ name: "studs", value: true, source: "native" }],
 };
 
 describe("block presets", () => {
@@ -349,34 +312,25 @@ describe("block presets", () => {
   });
 });
 
-describe("fieldEffect and encoding", () => {
-  it("marks properties the renderer does not apply", () => {
-    expect(fieldEffect(brickPlan, "size")).toEqual({ effective: true, status: "bound" });
+describe("fieldEffect and profiles", () => {
+  it("marks properties the geometry engine does not apply", () => {
+    expect(fieldEffect(brickPlan, "size")).toEqual({ effective: true });
     expect(fieldEffect(brickPlan, "offset")).toEqual({
       effective: false,
-      status: "notEmitted",
       reason: "Inherited from com.machineblocks.bml.core.CompositeBlock.",
     });
     expect(fieldEffect(brickPlan, "height").reason).toBe("Derived from size.z * 3.");
-    expect(fieldEffect(brickPlan, "odd").reason).toBe("unsupported");
-    expect(fieldEffect(brickPlan, "missing").reason).toBe("The binding plan does not list this property.");
-    expect(fieldEffect(undefined, "size").reason).toBe("The renderer provides no binding plan for this definition.");
-  });
-
-  it("translates edited Brick values into OpenSCAD defines", () => {
-    const result = encodeDefines(brickPlan, { size: { x: 4, y: 2, z: 1 }, baseColor: "#FF0000", offset: { x: 1 } });
-    expect(result.defines).toEqual({ size: [4, 2, 1], baseColor: "#FF0000" });
-    expect(result.ignored.map((value) => value.property)).toEqual(["offset"]);
-    expect(encodeDefines(brickPlan, { size: { x: 1 } }).errors).toMatchObject([
-      { source: "property", property: "size", message: "size: Struct is missing y." },
-    ]);
+    expect(fieldEffect(brickPlan, "odd").reason).toBe("The geometry engine does not apply this property.");
+    expect(fieldEffect(brickPlan, "missing").reason).toBe("The customization plan does not list this property.");
+    expect(fieldEffect(undefined, "size").reason).toBe(
+      "The geometry engine provides no customization plan for this definition.",
+    );
   });
 
   const config = {
     configSet: "com.acme.bml.test.DefaultConfigSet",
     profiles: [{ id: "fine", name: "Fine" }, { id: "standard", name: "Standard" }],
     defaultProfile: "fine",
-    variable: "configProfile",
   };
 
   it("keeps a profile choice only while the plan offers it and it is not the default", () => {
@@ -385,12 +339,6 @@ describe("fieldEffect and encoding", () => {
     expect(profileChoice(config, "gone")).toBeUndefined();
     expect(profileChoice(config, undefined)).toBeUndefined();
     expect(profileChoice(undefined, "standard")).toBeUndefined();
-  });
-
-  it("passes the chosen profile to the renderer without knowing its variable", () => {
-    const withConfig = { ...brickPlan, config };
-    expect(encodeDefines(withConfig, {}, { configProfile: "standard" }).defines).toEqual({ configProfile: "standard" });
-    expect(encodeDefines(brickPlan, {}, { configProfile: "standard" }).errors).toMatchObject([{ source: "config" }]);
   });
 });
 

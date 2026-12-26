@@ -1,7 +1,7 @@
 import * as path from "node:path";
 import { persistCompileOutput } from "../settings";
 import { CompileMemory, writeCompileOutput } from "./compileOutput";
-import type { CompileOptions, CompileReport, Compiler } from "./types";
+import { CLI_COMPILE_TARGET, type CompileOptions, type CompileReport, type Compiler } from "./types";
 
 /** One compile the add-on wants: a BML file, or a selector (FQN) on behalf of a BML file. */
 export interface CompileJob {
@@ -36,7 +36,7 @@ export function jobKey(job: Pick<CompileJob, "file" | "selector">): string {
 function failedReport(job: CompileJob, message: string): CompileReport {
   return {
     success: false,
-    target: "machineblocks-v3-scad",
+    target: CLI_COMPILE_TARGET,
     rootDir: job.rootDir,
     written: false,
     files: [],
@@ -179,7 +179,7 @@ export class CompileService {
     }
     await this.writeOutput({
       success: true,
-      target: "machineblocks-v3-scad",
+      target: CLI_COMPILE_TARGET,
       rootDir: "",
       written: false,
       diagnostics: [],

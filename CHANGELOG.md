@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **Geometry engines**: the add-on no longer contains OpenSCAD. The 3D preview uses the geometry
+  engine selected in `machineblocks.geometryEngine` (replaces `machineblocks.renderer`), installed
+  from the npm registry into the extension's global storage on first use, with SHA-512 integrity
+  check. `machineblocks.geometryEnginePath` uses a local engine package instead. OpenSCAD WASM
+  moved to `@machineblocks/geometry-engine-openscad-wasm` (repository `machineblocks-renderer`),
+  together with `.scad` file collection, library assets, preset file handling and the binding plan
+  translation. The contract is `@machineblocks/geometry-engine` (API version 1). Requires the
+  BlockML extension 1.0.5 (webview resource roots).
+- Engine errors and warnings appear in the Problems view with the engine id as source.
 - **Customizer** in the MachineBlocks 3D preview: one editor per public Block property, chosen by
   its BML type. Edited values are rendered through the binding plan of `@machineblocks/cli` and
   `encodeDefines` of `@machineblocks/render-target`, and are included in STL/3MF downloads. They

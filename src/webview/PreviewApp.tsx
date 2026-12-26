@@ -1,12 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { encodeDefines } from "@machineblocks/render-target/customizer";
-import {
-  ScadPreview,
-  type Diagnostic as ScadDiagnostic,
-  type ScadPreviewStatus,
-  type ScadRenderer,
-} from "@machineblocks/scad-react";
-import { mapDiagnosticPaths, type ScadReference } from "@machineblocks/scad-renderer";
+import type { EncodedParameters, EngineMessage, GeometryEngineView } from "@machineblocks/geometry-engine";
 import type { PreviewRenderContext } from "../blockmlApi";
 import type { CustomizerField } from "../shared/customizer";
 import type { PreparedModel, PreparedPresets } from "../shared/protocol";
@@ -23,20 +16,21 @@ import {
   type PresetChoice,
   type StoredValues,
 } from "./customizer/values";
+import { GeometryPreview, parametersKeyOf, type PreviewStatus } from "./GeometryPreview";
 
 export interface PreviewAppProps {
   kind: "model" | "presets";
   prepared: PreparedModel | PreparedPresets;
   controller: PreviewController;
   context: PreviewRenderContext;
-  renderer: ScadRenderer;
+  view: GeometryEngineView;
 }
 
 function baseName(file: string): string {
   return file.slice(file.replace(/\\/g, "/").lastIndexOf("/") + 1);
 }
 
-function statusText(status: ScadPreviewStatus, elapsedMs: number | undefined): string {
+function statusText(status: PreviewStatus, elapsedMs: number | undefined): string {
   switch (status) {
     case "rendering":
       return "Rendering…";
@@ -49,20 +43,17 @@ function statusText(status: ScadPreviewStatus, elapsedMs: number | undefined): s
   }
 }
 
-/** Defines key of the customizer values; empty without values, as exportActions compares it. */
-export function definesKeyOf(defines: Readonly<Record<string, unknown>>): string {
-  return Object.keys(defines).length > 0 ? JSON.stringify(defines) : "";
-}
-
 interface CustomizerState {
   values: StoredValues;
   configProfile?: string;
 }
 
-/** Customizer values and their translation by the renderer's binding plan. */
-function useCustomizer(prepared: PreparedModel, controller: PreviewController, enabled: boolean) {
+const NOTHING_ENCODED: EncodedParameters = { parameters: undefined, errors: [] };
+
+/** Customizer values and their translation by the geometry engine. */
+function useCustomizer(prepared: PreparedModel, view: GeometryEngineView, controller: PreviewController, enabled: boolean) {
   const model = enabled ? prepared.customizer : undefined;
-  const plan = prepared.bindingPlan;
+  const plan = prepared.customization;
   const [state, setState] = useState<CustomizerState>(() => {
     const stored = controller.storedCustomizer();
     return model
@@ -102,10 +93,10 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
 
   const encoded = useMemo(() => {
     const edited = editedValues(values);
-    return plan && (Object.keys(edited).length > 0 || configProfile !== undefined)
-      ? encodeDefines(plan, edited, configProfile !== undefined ? { configProfile } : undefined)
-      : { defines: {}, errors: [], ignored: [] };
-  }, [plan, values, configProfile]);
+    return Object.keys(edited).length > 0 || configProfile !== undefined
+      ? view.encodeParameters(prepared.payload, edited, configProfile !== undefined ? { configProfile } : {})
+      : NOTHING_ENCODED;
+  }, [view, prepared.payload, values, configProfile]);
   const errors = useMemo(
     () =>
       Object.fromEntries(
@@ -121,7 +112,7 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
     errors,
     configProfile,
     configError: encoded.errors.find((error) => error.source === "config")?.message,
-    defines: encoded.defines,
+    parameters: encoded.parameters,
     change: (field: CustomizerField, value: unknown) =>
       update({ ...state, values: { ...values, [field.name]: { typeKey: typeKey(field), value } } }),
     reset: (field: CustomizerField) => {
@@ -148,22 +139,22 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
   };
 }
 
-export function PreviewApp({ kind, prepared, controller, context, renderer }: PreviewAppProps) {
+export function PreviewApp({ kind, prepared, controller, context, view }: PreviewAppProps) {
   const presets = kind === "presets" ? (prepared as PreparedPresets) : undefined;
-  const customizer = useCustomizer(prepared, controller, kind === "model");
-  const definesKey = definesKeyOf(customizer.defines);
+  const customizer = useCustomizer(prepared, view, controller, kind === "model");
+  const parametersKey = parametersKeyOf(customizer.parameters);
   const [selected, setSelected] = useState(() =>
     presets ? choosePreset(presets.parameterSets, controller.storedPreset()) : undefined,
   );
   const presetName = presets ? choosePreset(presets.parameterSets, selected) : undefined;
-  const [status, setStatus] = useState<ScadPreviewStatus>("idle");
+  const [status, setStatus] = useState<PreviewStatus>("idle");
   const [elapsedMs, setElapsedMs] = useState<number>();
-  const [problems, setProblems] = useState<ScadDiagnostic[]>([]);
+  const [problems, setProblems] = useState<EngineMessage[]>([]);
   const notice = useSyncExternalStore(controller.subscribe, controller.getNotice);
 
   controller.blockName = prepared.blockName;
   controller.presetName = presetName;
-  controller.definesKey = definesKey;
+  controller.parametersKey = parametersKey;
 
   useEffect(() => {
     if (presetName !== undefined && presetName !== controller.storedPreset()) {
@@ -174,13 +165,12 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
   const reveal = (file: string | undefined, line: number | undefined) =>
     context.revealSource(file ? { file, line: line ?? 1, column: 1 } : undefined);
 
-  const report = (diagnostics: ScadDiagnostic[]) => {
-    const mapped = mapDiagnosticPaths(diagnostics, prepared);
-    setProblems(mapped);
-    controller.reportDiagnostics(mapped);
+  const report = (diagnostics: EngineMessage[]) => {
+    setProblems(diagnostics);
+    controller.reportDiagnostics(prepared.engine.id, diagnostics);
   };
 
-  const skipped: ScadReference[] = prepared.unresolved;
+  const shown = [...problems, ...prepared.warnings];
 
   return (
     <div className="mb-preview">
@@ -201,28 +191,25 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
       )}
       <div className={customizer.model ? "mb-body mb-body-customizer" : "mb-body"}>
         <div className="mb-view">
-          <ScadPreview
-            renderer={renderer}
-            mainPath={prepared.mainPath}
-            source={prepared.source}
-            files={prepared.files}
-            presetFile={presets?.presetFile}
+          <GeometryPreview
+            view={view}
+            payload={prepared.payload}
             presetName={presetName}
-            defines={customizer.defines}
-            onRenderStart={(request) => controller.renderStarted(request.presetName, definesKeyOf(request.defines ?? {}))}
+            parameters={customizer.parameters}
+            onRenderStart={(request) => controller.renderStarted(request.presetName, parametersKeyOf(request.parameters))}
             onRenderComplete={(result) => {
               controller.renderCompleted(result.model);
               setElapsedMs(result.elapsedMs);
               report(result.diagnostics);
             }}
-            onError={(error) => {
+            onError={(failure) => {
               controller.renderFailed();
-              report(error.diagnostics);
+              report(failure.diagnostics);
             }}
             onStatusChange={setStatus}
           >
             <div className={`mb-status mb-status-${status}`}>{statusText(status, elapsedMs)}</div>
-          </ScadPreview>
+          </GeometryPreview>
         </div>
         {customizer.model && (
           <Customizer
@@ -251,10 +238,10 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
           </button>
         </div>
       )}
-      {(problems.length > 0 || skipped.length > 0) && (
+      {shown.length > 0 && (
         <ul className="mb-problems">
-          {problems.map((problem, index) => (
-            <li key={`p${index}`} className={`mb-${problem.severity}`}>
+          {shown.map((problem, index) => (
+            <li key={index} className={`mb-${problem.severity}`}>
               <span className="mb-severity">{problem.severity}</span> {problem.message}
               {problem.file && (
                 <button type="button" className="mb-link" onClick={() => reveal(problem.file, problem.line)}>
@@ -262,14 +249,6 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
                   {problem.line ? `:${problem.line}` : ""}
                 </button>
               )}
-            </li>
-          ))}
-          {skipped.map((reference, index) => (
-            <li key={`u${index}`} className="mb-warning">
-              <span className="mb-severity">warning</span> Not followed: {reference.reference}
-              <button type="button" className="mb-link" onClick={() => reveal(reference.from, reference.line)}>
-                {baseName(reference.from)}:{reference.line}
-              </button>
             </li>
           ))}
         </ul>

@@ -66,18 +66,18 @@ describe("AddonDiagnostics", () => {
     const selectorJob = { rootDir: ROOT, selector: "com.acme.examples.Brick", owner: `${BLOCKS}/BrickPresets.bml` };
     const scad = `${ROOT}/scad/Brick.scad`;
     diagnostics.setCompileOutcome({ job: selectorJob, report: report({ diagnostics: [error("stale", brick)] }) });
-    diagnostics.setScadDiagnostics("file:///preview", [{ severity: "warning", message: "scad", file: brick, line: 1 }], brick);
+    diagnostics.setEngineDiagnostics("file:///preview", "openscad-wasm", [{ severity: "warning", message: "scad", file: brick, line: 1 }], brick);
     diagnostics.setCompileOutcome({ job: { rootDir: ROOT, file: scad, owner: scad }, report: report() });
     diagnostics.setCompileOutcome({ job, report: report() });
     expect(collection.get({ fsPath: brick } as never)!.map((d) => d.message)).toEqual(["scad"]);
-    diagnostics.clearScadDiagnostics("file:///preview");
+    diagnostics.clearEngineDiagnostics("file:///preview");
     expect(collection.entries.size).toBe(0);
   });
 
-  it("keeps compile and OpenSCAD diagnostics of one file apart", () => {
+  it("keeps compile and geometry engine diagnostics of one file apart", () => {
     const scad = `${ROOT}/scad/Brick.scad`;
     diagnostics.setCompileOutcome({ job, report: report({ diagnostics: [error("compile", scad)] }) });
-    diagnostics.setScadDiagnostics("file:///preview", [
+    diagnostics.setEngineDiagnostics("file:///preview", "openscad-wasm", [
       { severity: "warning", message: "scad warning", file: scad, line: 7 },
       { severity: "error", message: "no file", line: undefined },
       { severity: "info", message: "relative", file: "/project/x.scad".slice(1), line: 2 },
@@ -85,12 +85,12 @@ describe("AddonDiagnostics", () => {
     expect(collection.get({ fsPath: scad } as never)!.map((d) => d.message)).toEqual(["compile", "scad warning"]);
     const scadWarning = collection.get({ fsPath: scad } as never)![1]!;
     expect(scadWarning.range).toEqual(new Range(6, 0, 6, 0));
-    expect(scadWarning.source).toBe("openscad");
+    expect(scadWarning.source).toBe("openscad-wasm");
     expect(collection.get({ fsPath: brick } as never)!.map((d) => d.severity)).toEqual([
       DiagnosticSeverity.Error,
       DiagnosticSeverity.Information,
     ]);
-    diagnostics.clearScadDiagnostics("file:///preview");
+    diagnostics.clearEngineDiagnostics("file:///preview");
     expect(collection.get({ fsPath: scad } as never)!.map((d) => d.message)).toEqual(["compile"]);
     expect(collection.get({ fsPath: brick } as never)).toBeUndefined();
     diagnostics.dispose();

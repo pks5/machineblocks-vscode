@@ -1,4 +1,4 @@
-import { serialize3mf, serializeStl, type MeshModel } from "@machineblocks/scad-renderer";
+import { serialize3mf, serializeStl, type MeshModel } from "@machineblocks/geometry-engine";
 import type { SaveFileOptions } from "../blockmlApi";
 
 export const DOWNLOAD_STL = "downloadStl";
@@ -8,16 +8,16 @@ export interface RenderedModel {
   model: MeshModel;
   /** Parameter set the model was rendered with, for the presets preview. */
   presetName?: string;
-  /** Customizer values the model was rendered with. */
-  definesKey?: string;
+  /** Engine parameters the model was rendered with. */
+  parametersKey?: string;
 }
 
 export interface ExportState {
   blockName: string;
   /** Selected parameter set, for the presets preview. */
   presetName?: string;
-  /** Current customizer values. */
-  definesKey?: string;
+  /** Engine parameters of the current customizer values. */
+  parametersKey?: string;
   rendered?: RenderedModel;
   rendering: boolean;
 }
@@ -43,7 +43,7 @@ function unavailable(state: ExportState): string | undefined {
   if (presetName !== undefined && rendered.presetName !== presetName) {
     return `The preview still shows another preset than "${presetName}". Download it when the preview shows it.`;
   }
-  if ((rendered.definesKey ?? "") !== (state.definesKey ?? "")) {
+  if ((rendered.parametersKey ?? "") !== (state.parametersKey ?? "")) {
     return "The preview is still rendering the customized values. Download it when the preview shows them.";
   }
   return undefined;

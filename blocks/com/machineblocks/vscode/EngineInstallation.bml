@@ -1,0 +1,126 @@
+<vscode:EngineInstallation xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
+  xmlns:gtype="com.machineblocks.bml.geometry.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    How the add-on finds, installs and loads the selected geometry engine
+  </is>
+  <isnot>
+    A package manager; it installs one engine package without dependencies and never updates it
+  </isnot>
+  <documentation>
+    <![CDATA[
+    The selected engine is the vscode:GeometryEngine whose `engineId` is the value of
+    `machineblocks.geometryEngine`. A value the catalog does not know fails `prepare` with a
+    message naming the known engines.
+
+    ## Which package is used
+
+    1. When `localPathSettingKey` (`machineblocks.geometryEnginePath`) is a non-empty path, the
+       engine package in that directory, for engine development and before a release is
+       published. Its manifest id must be the selected engine id. No download happens.
+    2. Otherwise the highest version installed under `<globalStorage>/<storageDirectory>/`
+       whose directory is named `<engineId>@<version>` and whose version matches
+       `versionRange`.
+    3. Otherwise the package is installed, then used.
+
+    The package's `package.json` must declare `machineblocks.geometryEngine`
+    (gtype:GeometryEngineManifest) with the selected id and `apiVersion` 1; otherwise `prepare`
+    fails with the reason.
+
+    ## Installing
+
+    Installing runs on activation for the selected engine, in the background, and when a
+    preview needs an engine that is not installed; concurrent requests share one installation.
+    A failed installation is not remembered: the next `prepare` tries again.
+
+    - Metadata: `GET <registry>/<packageName>` with the scoped name's `/` encoded as `%2f`.
+    - Version: the highest version without prerelease tag that matches `versionRange`.
+    - Download: that version's `dist.tarball`. Its SHA-512 must equal `dist.integrity`; a
+      version without SHA-512 integrity is not installed.
+    - Extraction: the gzip-compressed tar archive into a temporary directory under the storage
+      directory. Only regular files below `package/` are written, without that prefix. Entries
+      whose path is absolute or leaves the package directory fail the installation; links and
+      other entry types are skipped. PAX `path` records and the ustar prefix are honoured.
+    - Check: the extracted manifest must have the selected id and apiVersion 1.
+    - The temporary directory is renamed to `<engineId>@<version>`. When that directory already
+      exists, it is used and the temporary directory is removed.
+
+    The package's dependencies are not installed: an engine package bundles everything its host
+    and webview parts need (gdoc:EngineContract).
+
+    Without network access, or when the registry fails, the message says so and names
+    `machineblocks.geometryEnginePath` as the alternative. Installed versions are never updated
+    or removed (vscode:TODOS).
+
+    ## Loading
+
+    - Host part: the module at the manifest's `host` path, loaded once per package directory.
+      The providers pass the compiled output and an engine context to `prepareModel` and
+      `preparePresets` (vtype:PreparedModel).
+    - Webview part: `prepare` turns the manifest's `webview` path and the package root into
+      webview URLs with `PreviewHandle.asWebviewUri` and passes them in vtype:PreparedEngine.
+      This needs BlockML extension 1.0.5 or newer; with an older extension `prepare` fails with
+      a message.
+    - Resource roots: the host providers return `<globalStorage>/<storageDirectory>` and, when
+      set, the directory of `machineblocks.geometryEnginePath` from `localResourceRoots()`.
+
+    Changing `machineblocks.geometryEngine` or `machineblocks.geometryEnginePath` refreshes
+    open previews, which then use, or install, the newly selected engine. A changed local
+    package is reloaded when the setting changes.
+
+    ## Compile target
+
+    The add-on compiles with `@machineblocks/cli`, which produces one render target. When the
+    compile report's `target` differs from the manifest's `compileTarget`, `prepare` fails with
+    a message naming both instead of handing the engine output it cannot read.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:GeometryEngine" relation="Requires">
+      Catalog entry of the selected engine.
+    </see>
+    <see type="gdoc:EngineContract" relation="Requires">
+      Manifest, host part and webview part.
+    </see>
+    <see type="gtype:GeometryEngineManifest" relation="Requires">
+      The manifest every engine package declares.
+    </see>
+    <see type="vtype:PreparedEngine" relation="SeeAlso">
+      What the webview receives to load the engine.
+    </see>
+  </references>
+  <properties>
+    <settingKey type="type:Text">
+      <value>machineblocks.geometryEngine</value>
+      <documentation>
+        Setting that selects the engine by id.
+      </documentation>
+    </settingKey>
+    <localPathSettingKey type="type:Text">
+      <value>machineblocks.geometryEnginePath</value>
+      <documentation>
+        Setting with the directory of a local engine package that replaces the installation.
+      </documentation>
+    </localPathSettingKey>
+    <registry type="type:Text">
+      <value>https://registry.npmjs.org</value>
+      <documentation>
+        npm registry the packages are installed from.
+      </documentation>
+    </registry>
+    <storageDirectory type="type:Text">
+      <value>engines</value>
+      <documentation>
+        Directory under the add-on's global storage that holds the installed packages.
+      </documentation>
+    </storageDirectory>
+  </properties>
+</vscode:EngineInstallation>

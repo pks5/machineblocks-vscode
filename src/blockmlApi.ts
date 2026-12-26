@@ -67,12 +67,16 @@ export interface PreviewHandle {
   postMessage(message: unknown): Thenable<boolean>;
   /** Calls prepare again and sends the result to the webview. */
   refresh(): Promise<void>;
+  /** URL of a file in the add-on root or in the provider's localResourceRoots. Absent before 1.0.5. */
+  asWebviewUri?(uri: Uri): Uri;
 }
 
 /** Optional extension-host part of a renderer. */
 export interface PreviewHostProvider {
-  /** Result is passed to the webview renderer as data.prepared. */
-  prepare?(model: BlockModel, token: CancellationToken): unknown | Thenable<unknown>;
+  /** Result is passed to the webview renderer as data.prepared. Hosts before 1.0.5 pass no preview. */
+  prepare?(model: BlockModel, token: CancellationToken, preview?: PreviewHandle): unknown | Thenable<unknown>;
+  /** Further directories the page may load from; read on every refresh (1.0.5). */
+  localResourceRoots?(): readonly Uri[];
   onDidReceiveMessage?(message: unknown, preview: PreviewHandle): void;
   /** Called when the user runs one of the renderer's declared actions. */
   onDidRunAction?(actionId: string, preview: PreviewHandle): void | Thenable<void>;

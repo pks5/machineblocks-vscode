@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import type { BindingPlan, PlanConfig } from "@machineblocks/render-target/customizer";
+import type { CustomizationConfig, CustomizationPlan } from "@machineblocks/geometry-engine";
 import type { CustomizerField, CustomizerModel, PresetCatalog } from "../../shared/customizer";
 import { accepts, alternativeIndex, defaultValue, editorFor, type Editor } from "./editors";
 import { fieldEffect, isEditable, type PresetChoice, type StoredValues } from "./values";
 
 export interface CustomizerProps {
   model: CustomizerModel;
-  plan: BindingPlan | undefined;
+  plan: CustomizationPlan | undefined;
   values: StoredValues;
-  /** Renderer errors by property name. */
+  /** Geometry engine errors by property name. */
   errors: Readonly<Record<string, string>>;
   /** Chosen config profile; the plan's default when undefined. */
   configProfile?: string;
@@ -244,7 +244,7 @@ function ValueEditor({ editor, value, disabled, label, min, max, onChange }: Val
 function FieldRow({ field, editor, plan, stored, error, onChange, onReset }: {
   field: CustomizerField;
   editor: Editor;
-  plan: BindingPlan | undefined;
+  plan: CustomizationPlan | undefined;
   stored: { value: unknown } | undefined;
   error: string | undefined;
   onChange(value: unknown): void;
@@ -325,7 +325,7 @@ function ChoiceRow({ label, title, value, options, disabled, onSelect }: {
 
 /** Settings above the Block properties: config profile and read-only preset catalogs. */
 function CustomizerSettings({ config, chosenProfile, configError, onSelectProfile, catalogs, presetChoice, onSelectCatalog, onSelectPreset }: {
-  config: PlanConfig | undefined;
+  config: CustomizationConfig | undefined;
   chosenProfile: string | undefined;
   configError: string | undefined;
   onSelectProfile(id: string): void;

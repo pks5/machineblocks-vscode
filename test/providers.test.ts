@@ -1,18 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { CompiledOutput, EngineHostContext, GeometryEngineHost } from "@machineblocks/geometry-engine";
 import { CompileService } from "../src/compile/compileService";
 import { AddonDiagnostics } from "../src/compile/diagnostics";
 import type { CompileOptions } from "../src/compile/types";
+import type { LoadedEngine } from "../src/engine/geometryEngines";
+import { compileOutputReader } from "../src/preview/engineContext";
 import { PreviewTracker } from "../src/preview/previewTracker";
-import {
-  ModelPreviewProvider,
-  PresetsPreviewProvider,
-  bindingPlanOf,
-  generatedDefinition,
-  parameterSetNames,
-  presetTarget,
-} from "../src/preview/providers";
-import type { PreparedPresets } from "../src/shared/protocol";
+import { ModelPreviewProvider, PresetsPreviewProvider, compiledOutput, presetTarget } from "../src/preview/providers";
 import { MockDiagnosticCollection, Uri, mock, workspace } from "./mocks/vscode";
 import { BLOCKS, OUT, ROOT, blockModel, error, fakeCompiler, output, report } from "./helpers";
 
@@ -20,31 +14,89 @@ const BRICK_BML = `${BLOCKS}/Brick.bml`;
 const PRESETS_BML = `${BLOCKS}/BrickPresets.bml`;
 const BRICK_SCAD = `${OUT}/Brick.scad`;
 const BRICK_JSON = `${OUT}/Brick.json`;
-const LIB = `${ROOT}/node_modules/@machineblocks/core/lib/block.scad`;
-const PRESET_JSON = JSON.stringify({
-  fileFormatVersion: "1",
-  parameterSets: { "Brick 1x1": { size: "[1, 1, 3]" }, "Brick 2x2": { size: "[2, 2, 3]" } },
-});
-
-const BRICK_SCAD_SOURCE = "use <../../../../node_modules/@machineblocks/core/lib/block.scad>;\nbrick();\n";
+const ENGINE_ROOT = "/storage/engines/openscad-wasm@3.0.1";
+const PRESET_JSON = JSON.stringify({ parameterSets: { "Brick 1x1": {}, "Brick 2x2": {} } });
+const BRICK_SOURCE = "brick();\n";
 
 function compiledOutputs(options: CompileOptions) {
   if (options.file === PRESETS_BML) {
     mock.writeFile(BRICK_JSON, PRESET_JSON);
-    return report({ files: [output(BRICK_JSON, PRESET_JSON), output(`${OUT}/BrickPresets.json`, PRESET_JSON)] });
+    return report({ files: [output(BRICK_JSON, PRESET_JSON)] });
   }
-  mock.writeFile(BRICK_SCAD, BRICK_SCAD_SOURCE);
-  return report({ files: [output(BRICK_SCAD, BRICK_SCAD_SOURCE), output(`${BRICK_SCAD}.map`, "")] });
+  mock.writeFile(BRICK_SCAD, BRICK_SOURCE);
+  return report({ files: [output(BRICK_SCAD, BRICK_SOURCE)] });
 }
 
-function setup(result: (options: CompileOptions) => ReturnType<typeof report> = compiledOutputs) {
+const decode = (bytes: string | Uint8Array | undefined) =>
+  bytes === undefined ? undefined : typeof bytes === "string" ? bytes : new TextDecoder().decode(bytes);
+
+/** Engine host that reads the first output file and compiles the definitions it is told to. */
+function fakeHost(definitions: string[] = []) {
+  const contexts: EngineHostContext[] = [];
+  const host: GeometryEngineHost = {
+    prepareModel: vi.fn(async (compiled: CompiledOutput, context: EngineHostContext) => {
+      contexts.push(context);
+      for (const fqn of definitions) {
+        await context.compileDefinition(fqn);
+      }
+      const entry = compiled.files[0];
+      return {
+        payload: { source: decode(entry ? await context.readFile(entry.absolutePath) : undefined) },
+        warnings: [{ severity: "warning" as const, message: "Not followed: x.scad" }],
+        customization: { properties: [{ name: "size", effective: true }] },
+      };
+    }),
+    preparePresets: vi.fn(async (target: CompiledOutput, catalog: CompiledOutput, context: EngineHostContext) => ({
+      payload: {
+        source: decode(await context.readFile(target.files[0]!.absolutePath)),
+        presets: decode(await context.readFile(catalog.files[0]!.absolutePath)),
+      },
+      warnings: [],
+      parameterSets: ["Brick 1x1", "Brick 2x2"],
+    })),
+  };
+  return { host, contexts };
+}
+
+function fakeEngine(host: GeometryEngineHost, compileTarget = "machineblocks-v3-scad"): LoadedEngine {
+  return {
+    id: "openscad-wasm",
+    displayName: "OpenSCAD WASM",
+    version: "3.0.1",
+    root: ENGINE_ROOT,
+    manifest: {
+      id: "openscad-wasm",
+      displayName: "OpenSCAD WASM",
+      apiVersion: 1,
+      compileTarget,
+      host: "./dist/host.cjs",
+      webview: "./dist/webview.js",
+    },
+    host,
+    webviewFile: `${ENGINE_ROOT}/dist/webview.js`,
+  };
+}
+
+const preview = {
+  uri: Uri.file(BRICK_BML),
+  rendererId: "machineblocks.model",
+  postMessage: vi.fn(async () => true),
+  refresh: vi.fn(async () => {}),
+  asWebviewUri: (uri: Uri) => Uri.parse(`https://webview${uri.fsPath}`),
+};
+
+function setup(
+  result: (options: CompileOptions) => ReturnType<typeof report> = compiledOutputs,
+  engine: Promise<LoadedEngine> = Promise.resolve(fakeEngine(fakeHost().host)),
+) {
   const compiler = fakeCompiler(result);
   const service = new CompileService(compiler);
   const tracker = new PreviewTracker();
   const collection = new MockDiagnosticCollection("machineblocks");
   const diagnostics = new AddonDiagnostics(collection as never);
-  const services = { compiler: service, tracker, diagnostics, findRoot: async () => ROOT };
-  return { compiler, service, tracker, collection, services };
+  const engines = { current: vi.fn(() => engine), resourceRoots: vi.fn(() => ["/storage/engines"]) };
+  const services = { compiler: service, tracker, diagnostics, engines, findRoot: async () => ROOT };
+  return { compiler, service, tracker, collection, services, engines };
 }
 
 const presetsModel = () =>
@@ -58,61 +110,66 @@ const presetsModel = () =>
   });
 
 describe("ModelPreviewProvider.prepare", () => {
-  beforeEach(() => {
-    mock.reset();
-    mock.writeFile(LIB, "module brick() { cube(8); }\n");
-  });
+  beforeEach(() => mock.reset());
 
-  it("compiles once when there is no report and collects the in-memory compile", async () => {
+  it("compiles once and hands the in-memory output to the selected engine", async () => {
     const { compiler, services, tracker } = setup();
-    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
+    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never);
     expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: false }]);
     expect(prepared).toMatchObject({
-      scadPath: BRICK_SCAD,
+      engine: {
+        id: "openscad-wasm",
+        displayName: "OpenSCAD WASM",
+        version: "3.0.1",
+        script: `https://webview${ENGINE_ROOT}/dist/webview.js`,
+        baseUrl: `https://webview${ENGINE_ROOT}/`,
+      },
+      payload: { source: BRICK_SOURCE },
+      warnings: [{ severity: "warning", message: "Not followed: x.scad" }],
+      customization: { properties: [{ name: "size", effective: true }] },
       blockName: "Brick",
-      geometryRenderer: "openscad-wasm",
-      missing: [],
-      unresolved: [],
     });
-    expect(prepared.source).toContain("brick();");
-    expect(prepared.files.map((file) => file.content)).toEqual(["module brick() { cube(8); }\n"]);
-    expect(Object.values(prepared.realPaths)).toContain(LIB);
     expect(tracker.all().map((t) => t.rendererId)).toEqual(["machineblocks.model"]);
   });
 
-  it("uses the last report without compiling again", async () => {
-    const { compiler, service, services } = setup();
-    await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
-    await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
-    expect(compiler.calls).toHaveLength(1);
-  });
-
-  it("renders from memory even when persisted files are gone", async () => {
+  it("uses the last report without compiling again, even when persisted files are gone", async () => {
     const { compiler, service, services } = setup();
     await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
     mock.reset();
-    mock.writeFile(LIB, "module brick() { cube(8); }\n");
-    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
+    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never);
     expect(compiler.calls).toHaveLength(1);
-    expect(prepared.source).toContain("brick();");
+    expect(prepared.payload).toEqual({ source: BRICK_SOURCE });
   });
 
-  it("does not read stale output files when persist is off", async () => {
-    mock.setConfiguration("machineblocks.persistCompileOutput", false);
-    mock.writeFile(BRICK_SCAD, "stale();\n");
-    const { compiler, services } = setup();
-    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: false }]);
-    expect(prepared.source).toContain("brick();");
-    expect(prepared.source).not.toContain("stale();");
+  it("offers the engine storage as webview resource roots", () => {
+    const { services } = setup();
+    expect(new ModelPreviewProvider(services).localResourceRoots().map((uri) => uri.fsPath)).toEqual(["/storage/engines"]);
   });
 
-  it("refuses an unknown geometry renderer", async () => {
-    mock.setConfiguration("machineblocks.renderer", "native-openscad");
+  it("needs a preview handle that can create webview URIs", async () => {
     const { services } = setup();
     await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      'The geometry renderer "native-openscad" is not available.',
+      "The MachineBlocks preview needs BlockML extension 1.0.5 or newer to load its geometry engine.",
     );
+  });
+
+  it("refuses an engine that reads another compile target", async () => {
+    const { services } = setup(compiledOutputs, Promise.resolve(fakeEngine(fakeHost().host, "other-target")));
+    await expect(
+      new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never),
+    ).rejects.toThrow("The geometry engine OpenSCAD WASM reads other-target output, but MachineBlocks compiled machineblocks-v3-scad.");
+  });
+
+  it("reports an engine that cannot be installed, but a compile failure first", async () => {
+    const unavailable = () => Promise.reject(new Error("The geometry engine could not be installed."));
+    const { services } = setup(compiledOutputs, unavailable());
+    await expect(
+      new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never),
+    ).rejects.toThrow("The geometry engine could not be installed.");
+    const failed = setup(() => report({ success: false, diagnostics: [error("Broken", BRICK_BML)] }), unavailable());
+    await expect(
+      new ModelPreviewProvider(failed.services).prepare(blockModel(BRICK_BML), {} as never, preview as never),
+    ).rejects.toThrow("Compiling Brick.bml failed: Broken (Brick.bml:3)");
   });
 
   it("throws a readable message when the compile fails", async () => {
@@ -127,7 +184,7 @@ describe("ModelPreviewProvider.prepare", () => {
       ],
     });
     const { services } = setup(() => failed);
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
+    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never)).rejects.toThrow(
       "Compiling Brick.bml failed: Output path escapes the output directory. (Brick.bml:12) Second (Brick.bml:3) Third (Brick.bml:3) …and 1 more; see the Problems view.",
     );
   });
@@ -135,121 +192,36 @@ describe("ModelPreviewProvider.prepare", () => {
   it("shows the failure of the last save instead of an outdated model", async () => {
     const { service, services } = setup(() => report({ success: false, diagnostics: [] }));
     await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
+    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never)).rejects.toThrow(
       "Compiling Brick.bml failed without an error message.",
     );
   });
 
-  it("throws when the compile writes no .scad file", async () => {
-    const { services } = setup(() => report({ files: [] }));
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "Compiling Brick.bml produced no .scad file.",
-    );
-  });
-
-  it("throws when the compile produces a .scad path without in-memory content", async () => {
-    const { services } = setup(() => report({ files: [output(BRICK_SCAD)] }));
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "Compiling Brick.bml produced no in-memory .scad content.",
-    );
-  });
-
-  it("throws when used files are missing", async () => {
-    mock.reset();
-    const { services } = setup();
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "Brick.scad uses files that do not exist: ../../../../node_modules/@machineblocks/core/lib/block.scad (Brick.scad:1).",
-    );
-  });
-
-  it("throws when the file limit is exceeded", async () => {
-    const { services } = setup((options) => {
-      compiledOutputs(options);
-      const source = Array.from({ length: 1001 }, (_, i) => `use <f${i}.scad>;`).join("\n");
-      mock.writeFile(BRICK_SCAD, source);
-      for (let i = 0; i < 1001; i++) mock.writeFile(`${OUT}/f${i}.scad`, "");
-      return report({ files: [output(BRICK_SCAD, source)] });
-    });
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      /Brick\.scad uses more than 1000 files; collection stopped at f\d+\.scad/,
-    );
-  });
-
-  it("propagates read errors other than a missing file", async () => {
-    const { services } = setup();
-    workspace.fs.readFile.mockRejectedValueOnce(new Error("permission denied"));
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "permission denied",
-    );
-  });
-
-  it("compiles generated files the .scad imports from the output directory", async () => {
-    mock.setConfiguration("machineblocks.persistCompileOutput", false);
+  it("lets the engine compile definitions, which become jobs of the preview", async () => {
+    const { host, contexts } = fakeHost(["com.acme.DefaultConfigSet"]);
     const CONFIG = `${ROOT}/scad/com/acme/DefaultConfigSet.scad`;
-    const PART = `${OUT}/Stud.scad`;
     const { compiler, services, tracker } = setup((options) => {
       if (options.selector === "com.acme.DefaultConfigSet") {
-        mock.writeFile(CONFIG, "function config() = 1;\n");
         return report({ files: [output(CONFIG, "function config() = 1;\n")] });
       }
-      if (options.selector === "com.acme.examples.Stud") {
-        mock.writeFile(PART, "use <../DefaultConfigSet.scad>;\nmodule stud() {}\n");
-        return report({ files: [output(PART, "use <../DefaultConfigSet.scad>;\nmodule stud() {}\n")] });
-      }
-      const source = "use <../DefaultConfigSet.scad>;\nuse <Stud.scad>;\nuse <./Stud.scad>;\nbrick();\n";
-      mock.writeFile(BRICK_SCAD, source);
-      return report({ files: [output(BRICK_SCAD, source)] });
-    });
-    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
-    expect(compiler.calls.map((call) => call.file ?? call.selector)).toEqual([
-      BRICK_BML,
-      "com.acme.DefaultConfigSet",
-      "com.acme.examples.Stud",
-    ]);
-    expect(prepared.missing).toEqual([]);
-    expect(Object.values(prepared.realPaths)).toEqual(expect.arrayContaining([CONFIG, PART]));
-    expect(tracker.all()[0]!.jobs.map((job) => job.file ?? job.selector)).toEqual([
-      BRICK_BML,
-      "com.acme.DefaultConfigSet",
-      "com.acme.examples.Stud",
-    ]);
+      return compiledOutputs(options);
+    }, Promise.resolve(fakeEngine(host)));
+    await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never);
+    expect(compiler.calls.map((call) => call.file ?? call.selector)).toEqual([BRICK_BML, "com.acme.DefaultConfigSet"]);
+    expect(tracker.all()[0]!.jobs.map((job) => job.file ?? job.selector)).toEqual([BRICK_BML, "com.acme.DefaultConfigSet"]);
+    expect(decode(await contexts[0]!.readFile(CONFIG))).toBe("function config() = 1;\n");
   });
 
-  it("reports an import that compiling its definition does not produce", async () => {
-    const { compiler, services } = setup((options) => {
-      if (options.selector) {
-        mock.writeFile(`${OUT}/Other.scad`, "");
-        return report({ files: [output(`${OUT}/Other.scad`, "")] });
-      }
-      mock.writeFile(BRICK_SCAD, "use <Gone.scad>;\n");
-      return report({ files: [output(BRICK_SCAD, "use <Gone.scad>;\n")] });
-    });
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "Brick.scad uses files that do not exist: Gone.scad (Brick.scad:1).",
+  it("fails with the compile error of a definition the engine compiles", async () => {
+    const { host } = fakeHost(["com.acme.DefaultConfigSet"]);
+    const { services } = setup(
+      (options) =>
+        options.selector ? report({ success: false, diagnostics: [error("MB_CONFIG_SET_MISSING", ROOT)] }) : compiledOutputs(options),
+      Promise.resolve(fakeEngine(host)),
     );
-    expect(compiler.calls).toHaveLength(2);
-  });
-
-  it("fails with the compile error of an imported definition", async () => {
-    const { services } = setup((options) => {
-      if (options.selector) {
-        return report({ success: false, diagnostics: [error("MB_CONFIG_SET_MISSING", ROOT)] });
-      }
-      mock.writeFile(BRICK_SCAD, "use <../DefaultConfigSet.scad>;\n");
-      return report({ files: [output(BRICK_SCAD, "use <../DefaultConfigSet.scad>;\n")] });
-    });
-    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
+    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never)).rejects.toThrow(
       "Compiling com.acme.DefaultConfigSet failed: MB_CONFIG_SET_MISSING",
     );
-  });
-
-  it("maps only .scad files under the output directory to definitions", () => {
-    const from = `${OUT}/Brick.scad`;
-    const ref = (reference: string) => ({ from, reference, line: 1, column: 1 });
-    expect(generatedDefinition(ref("../DefaultConfigSet.scad"), `${ROOT}/scad`)).toBe("com.acme.DefaultConfigSet");
-    expect(generatedDefinition(ref("../../../../lib/block.scad"), `${ROOT}/scad`)).toBeUndefined();
-    expect(generatedDefinition(ref("data.json"), `${ROOT}/scad`)).toBeUndefined();
-    expect(generatedDefinition(ref("../../../"), `${ROOT}/scad`)).toBeUndefined();
   });
 
   it("throws outside a MachineBlocks project", async () => {
@@ -265,21 +237,21 @@ describe("ModelPreviewProvider.prepare", () => {
     const model = blockModel(BRICK_BML);
     model.info = { ...model.info, fqn: undefined };
     model.document = undefined;
-    expect((await new ModelPreviewProvider(services).prepare(model)).blockName).toBe("Brick");
+    expect((await new ModelPreviewProvider(services).prepare(model, {} as never, preview as never)).blockName).toBe("Brick");
   });
 
   const sizeProperty = { kind: "property", name: "size", typeFqn: "acme.SizeXYZ", value: { kind: "literal", value: { x: 2 } } };
-  const plan: BindingPlan = { version: 1, block: "com.acme.examples.Brick", path: "leaf", properties: [], variables: [] };
 
-  it("adds the customizer from the typed model and the binding plan of the entry file", async () => {
-    const { services } = setup((options) => {
-      const compiled = compiledOutputs(options);
-      return { ...compiled, customizer: { "com/acme/examples/Brick.scad": plan } };
-    });
+  it("adds the customizer from the typed model", async () => {
+    const { services } = setup();
     const typedBlockModel = vi.fn(async () =>
       blockModel(BRICK_BML, { effectiveMembers: [sizeProperty] as never, typeDescriptions: {} }),
     );
-    const prepared = await new ModelPreviewProvider({ ...services, typedBlockModel }).prepare(blockModel(BRICK_BML));
+    const prepared = await new ModelPreviewProvider({ ...services, typedBlockModel }).prepare(
+      blockModel(BRICK_BML),
+      {} as never,
+      preview as never,
+    );
     expect(typedBlockModel).toHaveBeenCalledWith(Uri.file(BRICK_BML));
     expect(prepared.customizer).toEqual({
       blockFqn: "com.acme.examples.Brick",
@@ -287,7 +259,6 @@ describe("ModelPreviewProvider.prepare", () => {
       types: {},
       typesAvailable: true,
     });
-    expect(prepared.bindingPlan).toEqual(plan);
     expect(prepared.presetCatalogs).toEqual([]);
   });
 
@@ -295,7 +266,11 @@ describe("ModelPreviewProvider.prepare", () => {
     const { services } = setup();
     const catalog = { fqn: "com.acme.examples.BrickPresets", uri: `file://${PRESETS_BML}`, presets: [] };
     const presetCatalogs = vi.fn(async () => [catalog]);
-    const prepared = await new ModelPreviewProvider({ ...services, presetCatalogs }).prepare(blockModel(BRICK_BML));
+    const prepared = await new ModelPreviewProvider({ ...services, presetCatalogs }).prepare(
+      blockModel(BRICK_BML),
+      {} as never,
+      preview as never,
+    );
     expect(presetCatalogs).toHaveBeenCalledWith("com.acme.examples.Brick");
     expect(prepared.presetCatalogs).toEqual([catalog]);
     const failing = await new ModelPreviewProvider({
@@ -303,71 +278,46 @@ describe("ModelPreviewProvider.prepare", () => {
       presetCatalogs: async () => {
         throw new Error("no server");
       },
-    }).prepare(blockModel(BRICK_BML));
+    }).prepare(blockModel(BRICK_BML), {} as never, preview as never);
     expect(failing.presetCatalogs).toEqual([]);
   });
 
   it("falls back to the given model when the typed model is missing or fails", async () => {
     const { services } = setup();
     const given = blockModel(BRICK_BML, { effectiveMembers: [sizeProperty] as never });
-    const missing = await new ModelPreviewProvider({ ...services, typedBlockModel: async () => blockModel(BRICK_BML) }).prepare(given);
+    const missing = await new ModelPreviewProvider({ ...services, typedBlockModel: async () => blockModel(BRICK_BML) }).prepare(
+      given,
+      {} as never,
+      preview as never,
+    );
     expect(missing.customizer).toMatchObject({ fields: [{ name: "size" }], typesAvailable: false });
-    expect(missing.bindingPlan).toBeUndefined();
     const failing = await new ModelPreviewProvider({
       ...services,
       typedBlockModel: async () => {
         throw new Error("no server");
       },
-    }).prepare(given);
+    }).prepare(given, {} as never, preview as never);
     expect(failing.customizer?.fields).toHaveLength(1);
-    expect((await new ModelPreviewProvider(services).prepare(given)).customizer?.fields).toHaveLength(1);
-  });
-
-  it("finds binding plans by the entry's report path", () => {
-    const compiled = report({ files: [output(BRICK_SCAD)], customizer: { "com/acme/examples/Brick.scad": plan } });
-    expect(bindingPlanOf(compiled, BRICK_SCAD)).toEqual(plan);
-    expect(bindingPlanOf(compiled, `${OUT}/Plate.scad`)).toBeUndefined();
-    expect(bindingPlanOf(report({ files: [output(BRICK_SCAD)] }), BRICK_SCAD)).toBeUndefined();
   });
 });
 
 describe("PresetsPreviewProvider.prepare", () => {
-  beforeEach(() => {
-    mock.reset();
-    mock.writeFile(LIB, "module brick() { cube(8); }\n");
-  });
+  beforeEach(() => mock.reset());
 
-  it("renders T with the catalog's compiled preset file", async () => {
+  it("hands T and the catalog output to the engine", async () => {
     const { compiler, services, tracker } = setup();
-    const prepared = (await new PresetsPreviewProvider(services).prepare(presetsModel())) as PreparedPresets;
+    const prepared = await new PresetsPreviewProvider(services).prepare(presetsModel(), {} as never, preview as never);
     expect(compiler.calls).toEqual([
       { rootDir: ROOT, selector: "com.acme.examples.Brick", write: false },
       { rootDir: ROOT, file: PRESETS_BML, write: false },
     ]);
     expect(prepared).toMatchObject({
-      scadPath: BRICK_SCAD,
+      payload: { source: BRICK_SOURCE, presets: PRESET_JSON },
       blockName: "Brick",
       targetFqn: "com.acme.examples.Brick",
-      presetFilePath: BRICK_JSON,
-      presetFile: PRESET_JSON,
       parameterSets: ["Brick 1x1", "Brick 2x2"],
     });
-    expect(tracker.all()[0]!.jobs.map((job) => job.selector ?? job.file)).toEqual([
-      PRESETS_BML,
-      "com.acme.examples.Brick",
-    ]);
-  });
-
-  it("falls back to the catalog's first .json when none lies next to T", async () => {
-    const { services } = setup((options) => {
-      if (options.file === PRESETS_BML) {
-        mock.writeFile(`${OUT}/Other.json`, PRESET_JSON);
-        return report({ files: [output(`${OUT}/Other.json`, PRESET_JSON)] });
-      }
-      return compiledOutputs(options);
-    });
-    const prepared = (await new PresetsPreviewProvider(services).prepare(presetsModel())) as PreparedPresets;
-    expect(prepared.presetFilePath).toBe(`${OUT}/Other.json`);
+    expect(tracker.all()[0]!.jobs.map((job) => job.selector ?? job.file)).toEqual([PRESETS_BML, "com.acme.examples.Brick"]);
   });
 
   it("fails without a directly bound T", async () => {
@@ -382,42 +332,49 @@ describe("PresetsPreviewProvider.prepare", () => {
     const { services } = setup((options) =>
       options.selector ? report({ success: false, diagnostics: [error("No block matches selector.", ROOT)] }) : compiledOutputs(options),
     );
-    await expect(new PresetsPreviewProvider(services).prepare(presetsModel())).rejects.toThrow(
+    await expect(new PresetsPreviewProvider(services).prepare(presetsModel(), {} as never, preview as never)).rejects.toThrow(
       "Compiling com.acme.examples.Brick failed: No block matches selector. (project:3)",
     );
   });
+});
 
-  it("reads the preset file from memory when persist is off", async () => {
-    mock.setConfiguration("machineblocks.persistCompileOutput", false);
-    const { services } = setup();
-    const prepared = (await new PresetsPreviewProvider(services).prepare(presetsModel())) as PreparedPresets;
-    expect(prepared.presetFile).toBe(PRESET_JSON);
+describe("engine context", () => {
+  beforeEach(() => mock.reset());
+
+  it("reads compile output from memory, then the workspace", async () => {
+    const { service } = setup();
+    await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
+    mock.reset();
+    mock.writeFile(`${ROOT}/node_modules/@machineblocks/core/lib/block.scad`, "module brick() {}\n");
+    const read = compileOutputReader(service, () => true);
+    expect(decode(await read(BRICK_SCAD))).toBe(BRICK_SOURCE);
+    expect(decode(await read(`${ROOT}/node_modules/@machineblocks/core/lib/block.scad`))).toBe("module brick() {}\n");
+    expect(await read(`${ROOT}/missing.scad`)).toBeUndefined();
   });
 
-  it("fails when the preset file next to T is not in memory", async () => {
-    const { services } = setup((options) => {
-      if (options.file === PRESETS_BML) {
-        return report({
-          files: [output(`${OUT}/Other.json`, PRESET_JSON), output(BRICK_JSON)],
-        });
-      }
-      return compiledOutputs(options);
-    });
-    await expect(new PresetsPreviewProvider(services).prepare(presetsModel())).rejects.toThrow(
-      "The compiled preset file Brick.json is not in memory.",
-    );
+  it("does not read stale output files when persist is off", async () => {
+    mock.writeFile(`${OUT}/Stale.scad`, "stale();\n");
+    const { service } = setup();
+    await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
+    expect(await compileOutputReader(service, () => false)(`${OUT}/Stale.scad`)).toBeUndefined();
+    expect(decode(await compileOutputReader(service, () => true)(`${OUT}/Stale.scad`))).toBe("stale();\n");
   });
 
-  it("fails when the compile produces a preset path without in-memory content", async () => {
-    const { services } = setup((options) => {
-      if (options.file === PRESETS_BML) {
-        return report({ files: [output(BRICK_JSON)] });
-      }
-      return compiledOutputs(options);
+  it("propagates read errors other than a missing file", async () => {
+    const { service } = setup();
+    workspace.fs.readFile.mockRejectedValueOnce(new Error("permission denied"));
+    await expect(compileOutputReader(service, () => true)(`${ROOT}/x.scad`)).rejects.toThrow("permission denied");
+  });
+
+  it("describes the report as compiled output without contents", () => {
+    const compiled = report({ files: [output(BRICK_SCAD, BRICK_SOURCE)], customizer: { "com/acme/examples/Brick.scad": {} as never } });
+    expect(compiledOutput(compiled)).toEqual({
+      target: "machineblocks-v3-scad",
+      rootDir: ROOT,
+      outDir: `${ROOT}/scad`,
+      files: [{ path: "com/acme/examples/Brick.scad", absolutePath: BRICK_SCAD, rootFile: false }],
+      customizer: { "com/acme/examples/Brick.scad": {} },
     });
-    await expect(new PresetsPreviewProvider(services).prepare(presetsModel())).rejects.toThrow(
-      "Compiling BrickPresets.bml produced no in-memory .json content.",
-    );
   });
 });
 
@@ -433,39 +390,28 @@ describe("preset helpers", () => {
       ),
     ).toBeUndefined();
   });
-
-  it("validates the parameter file", () => {
-    expect(parameterSetNames(PRESET_JSON, "/a/Brick.json")).toEqual(["Brick 1x1", "Brick 2x2"]);
-    expect(() => parameterSetNames("{", "/a/Brick.json")).toThrow("Brick.json is not valid JSON");
-    expect(() => parameterSetNames("{}", "/a/Brick.json")).toThrow("Brick.json has no parameterSets.");
-    expect(() => parameterSetNames('{"parameterSets":[]}', "/a/Brick.json")).toThrow("has no parameterSets");
-    expect(() => parameterSetNames('{"parameterSets":{}}', "/a/Brick.json")).toThrow("defines no parameter sets.");
-  });
 });
 
 describe("provider messages", () => {
-  it("attaches, records OpenSCAD diagnostics, and forgets on detach", async () => {
+  it("attaches, records engine diagnostics, and forgets on detach", async () => {
     mock.reset();
-    mock.writeFile(LIB, "module brick() {}\n");
     const { services, tracker, collection } = setup();
     const provider = new ModelPreviewProvider(services);
-    await provider.prepare(blockModel(BRICK_BML));
-    const handle = {
-      uri: Uri.file(BRICK_BML),
-      rendererId: "machineblocks.model",
-      postMessage: vi.fn(async () => true),
-      refresh: vi.fn(async () => {}),
-    };
-    provider.onDidReceiveMessage({ type: "attach" }, handle as never);
-    expect(tracker.all()[0]!.handle).toBe(handle);
+    await provider.prepare(blockModel(BRICK_BML), {} as never, preview as never);
+    provider.onDidReceiveMessage({ type: "attach" }, preview as never);
+    expect(tracker.all()[0]!.handle).toBe(preview);
     provider.onDidReceiveMessage(
-      { type: "scadDiagnostics", diagnostics: [{ severity: "warning", message: "w", file: BRICK_SCAD, line: 2 }] },
-      handle as never,
+      {
+        type: "engineDiagnostics",
+        engineId: "openscad-wasm",
+        diagnostics: [{ severity: "warning", message: "w", file: BRICK_SCAD, line: 2 }],
+      },
+      preview as never,
     );
-    expect(collection.get({ fsPath: BRICK_SCAD } as never)).toHaveLength(1);
-    provider.onDidReceiveMessage({ type: "unknown" }, handle as never);
-    provider.onDidReceiveMessage({ type: "scadDiagnostics" }, handle as never);
-    provider.onDidReceiveMessage({ type: "detach" }, handle as never);
+    expect(collection.get({ fsPath: BRICK_SCAD } as never)?.[0]?.source).toBe("openscad-wasm");
+    provider.onDidReceiveMessage({ type: "unknown" }, preview as never);
+    provider.onDidReceiveMessage({ type: "engineDiagnostics" }, preview as never);
+    provider.onDidReceiveMessage({ type: "detach" }, preview as never);
     expect(tracker.all()).toEqual([]);
     expect(collection.entries.size).toBe(0);
   });

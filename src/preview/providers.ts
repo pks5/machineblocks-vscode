@@ -1,32 +1,31 @@
 import * as path from "node:path";
 import { Uri, type CancellationToken } from "vscode";
+import type { CompiledOutput, EngineHostContext } from "@machineblocks/geometry-engine";
 import type { BlockModel, PreviewHandle, PreviewHostProvider } from "../blockmlApi";
 import type { CompileJob, CompileService } from "../compile/compileService";
-import { outputFile } from "../compile/compileService";
 import type { AddonDiagnostics } from "../compile/diagnostics";
 import type { CompileReport } from "../compile/types";
+import type { GeometryEngines, LoadedEngine } from "../engine/geometryEngines";
 import { findProjectRoot } from "../project";
-import { isAvailableRenderer, selectedRenderer } from "../settings";
 import {
   MODEL_RENDERER_ID,
   PRESETS_RENDERER_ID,
   isWebviewToHostMessage,
+  type PreparedEngine,
   type PreparedModel,
   type PreparedPresets,
 } from "../shared/protocol";
-import type { CollectedScad, ScadReference } from "@machineblocks/scad-renderer";
-import type { BindingPlan } from "@machineblocks/render-target/customizer";
 import type { PresetCatalog } from "../shared/customizer";
 import { customizerModel } from "./customizerModel";
+import { compileOutputReader } from "./engineContext";
 import { compileFailureMessage } from "./errors";
-import { withLibraryAssets } from "./libraryAssets";
 import type { PreviewTracker } from "./previewTracker";
-import { assertRenderable, collectScad, compileOutputReader } from "./scadFiles";
 
 export interface ProviderServices {
   compiler: CompileService;
   tracker: PreviewTracker;
   diagnostics: AddonDiagnostics;
+  engines: Pick<GeometryEngines, "current" | "resourceRoots">;
   findRoot?: (filePath: string) => Promise<string | undefined>;
   /** The block model with type descriptions, for the customizer. */
   typedBlockModel?: (uri: Uri) => Promise<BlockModel | undefined>;
@@ -38,95 +37,74 @@ function shortName(fqn: string): string {
   return fqn.slice(fqn.lastIndexOf(".") + 1);
 }
 
-function geometryRenderer(): string {
-  const renderer = selectedRenderer();
-  if (!isAvailableRenderer(renderer)) {
-    throw new Error(
-      `The geometry renderer "${renderer}" is not available. OpenSCAD WASM (openscad-wasm) is the reference renderer.`,
-    );
-  }
-  return renderer;
-}
-
-/** Last successful in-memory output of a job, compiling once when memory has none. */
-async function ensureOutput(
-  services: ProviderServices,
-  job: CompileJob,
-  extension: string,
-  subject: string,
-): Promise<{ path: string; report: CompileReport }> {
-  let report = services.compiler.lastReport(job);
-  let file = outputFile(report, extension);
+/** Last successful in-memory report of a job, compiling once when memory lacks its output. */
+async function ensureOutput(services: ProviderServices, job: CompileJob, subject: string): Promise<CompileReport> {
+  const { compiler } = services;
+  let report = compiler.lastReport(job);
   if (report && !report.success) {
     throw new Error(compileFailureMessage(subject, report));
   }
-  if (!report || !file || services.compiler.content(file) === undefined) {
-    report = (await services.compiler.compile(job)).report;
+  if (!report || report.files.some((file) => !file.rootFile && compiler.content(file.absolutePath) === undefined)) {
+    report = (await compiler.compile(job)).report;
     if (!report.success) {
       throw new Error(compileFailureMessage(subject, report));
     }
-    file = outputFile(report, extension);
   }
-  if (!file) {
-    throw new Error(`Compiling ${subject} produced no ${extension} file.`);
-  }
-  if (services.compiler.content(file) === undefined) {
-    throw new Error(`Compiling ${subject} produced no in-memory ${extension} content.`);
-  }
-  return { path: file, report };
+  return report;
 }
 
-/**
- * FQN of the definition whose generated file a reference names, when that file lies under the
- * output directory: the render target writes each definition at its FQN path there.
- */
-export function generatedDefinition(reference: ScadReference, outDir: string): string | undefined {
-  const target = path.resolve(path.dirname(reference.from), reference.reference);
-  const relative = path.relative(path.resolve(outDir), target);
-  if (!relative || relative.startsWith("..") || path.isAbsolute(relative) || !relative.endsWith(".scad")) {
-    return undefined;
+/** The report as the engine contract describes compiled output. */
+export function compiledOutput(report: CompileReport): CompiledOutput {
+  const output: CompiledOutput = {
+    target: report.target,
+    rootDir: report.rootDir,
+    files: report.files.map(({ path: reportPath, absolutePath, rootFile }) => ({ path: reportPath, absolutePath, rootFile })),
+  };
+  if (report.outDir !== undefined) {
+    output.outDir = report.outDir;
   }
-  return relative.slice(0, -".scad".length).split(path.sep).join(".");
+  if (report.customizer !== undefined) {
+    output.customizer = report.customizer;
+  }
+  return output;
 }
 
-/**
- * Collects a compiled entry file from memory. Generated files it imports that are missing under
- * the output directory are compiled by FQN and added to `jobs`, until none is missing.
- */
-async function collectWithImports(
-  services: ProviderServices,
-  scad: { path: string; report: CompileReport },
-  owner: string,
-  jobs: CompileJob[],
-): Promise<CollectedScad> {
-  const attempted = new Set<string>();
-  const outDir = scad.report.outDir;
-  const readFile = compileOutputReader(services.compiler);
-  for (;;) {
-    const collected = await collectScad(scad.path, readFile);
-    const pending = collected.limitExceeded || !outDir
-      ? []
-      : collected.missing
-          .map((reference) => generatedDefinition(reference, outDir))
-          .filter((fqn): fqn is string => fqn !== undefined && !attempted.has(fqn));
-    if (pending.length === 0) {
-      return withLibraryAssets(assertRenderable(scad.path, collected));
-    }
-    for (const fqn of new Set(pending)) {
-      attempted.add(fqn);
-      const job: CompileJob = { rootDir: scad.report.rootDir, selector: fqn, owner };
-      jobs.push(job);
-      await ensureOutput(services, job, ".scad", fqn);
-    }
+function checkTarget(engine: LoadedEngine, report: CompileReport): void {
+  if (report.target !== engine.manifest.compileTarget) {
+    throw new Error(
+      `The geometry engine ${engine.displayName} reads ${engine.manifest.compileTarget} output, but MachineBlocks compiled ${report.target}.`,
+    );
   }
 }
 
-function presetText(services: ProviderServices, presetFilePath: string): string {
-  const memory = services.compiler.content(presetFilePath);
-  if (memory === undefined) {
-    throw new Error(`The compiled preset file ${path.basename(presetFilePath)} is not in memory.`);
+/** Waits for both; a compile failure is reported before an engine failure. */
+async function compiledWithEngine<T>(
+  engine: Promise<LoadedEngine>,
+  compile: Promise<T>,
+): Promise<[LoadedEngine, T]> {
+  const [loaded, compiled] = await Promise.allSettled([engine, compile]);
+  if (compiled.status === "rejected") {
+    throw compiled.reason;
   }
-  return memory;
+  if (loaded.status === "rejected") {
+    throw loaded.reason;
+  }
+  return [loaded.value, compiled.value];
+}
+
+function preparedEngine(engine: LoadedEngine, preview: PreviewHandle | undefined): PreparedEngine {
+  const asWebviewUri = preview?.asWebviewUri?.bind(preview);
+  if (!asWebviewUri) {
+    throw new Error("The MachineBlocks preview needs BlockML extension 1.0.5 or newer to load its geometry engine.");
+  }
+  const baseUrl = asWebviewUri(Uri.file(engine.root)).toString();
+  return {
+    id: engine.id,
+    displayName: engine.displayName,
+    version: engine.version,
+    script: asWebviewUri(Uri.file(engine.webviewFile)).toString(),
+    baseUrl: baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`,
+  };
 }
 
 abstract class MachineBlocksProvider implements PreviewHostProvider {
@@ -135,7 +113,11 @@ abstract class MachineBlocksProvider implements PreviewHostProvider {
     readonly rendererId: string,
   ) {}
 
-  abstract prepare(model: BlockModel, token: CancellationToken): Promise<PreparedModel>;
+  abstract prepare(model: BlockModel, token: CancellationToken, preview?: PreviewHandle): Promise<PreparedModel>;
+
+  localResourceRoots(): Uri[] {
+    return this.services.engines.resourceRoots().map((root) => Uri.file(root));
+  }
 
   protected async context(model: BlockModel) {
     const uri = Uri.parse(model.uri);
@@ -150,6 +132,18 @@ abstract class MachineBlocksProvider implements PreviewHostProvider {
     return { uri, filePath, rootDir, fqn };
   }
 
+  /** Engine context whose definition compiles become jobs of the preview. */
+  protected engineContext(rootDir: string, owner: string, jobs: CompileJob[]): EngineHostContext {
+    return {
+      readFile: compileOutputReader(this.services.compiler),
+      compileDefinition: async (fqn) => {
+        const job: CompileJob = { rootDir, selector: fqn, owner };
+        jobs.push(job);
+        return compiledOutput(await ensureOutput(this.services, job, fqn));
+      },
+    };
+  }
+
   onDidReceiveMessage(message: unknown, preview: PreviewHandle): void {
     if (!isWebviewToHostMessage(message)) {
       return;
@@ -160,11 +154,12 @@ abstract class MachineBlocksProvider implements PreviewHostProvider {
         break;
       case "detach":
         this.services.tracker.forget(preview.uri, preview.rendererId);
-        this.services.diagnostics.clearScadDiagnostics(preview.uri.toString());
+        this.services.diagnostics.clearEngineDiagnostics(preview.uri.toString());
         break;
-      case "scadDiagnostics":
-        this.services.diagnostics.setScadDiagnostics(
+      case "engineDiagnostics":
+        this.services.diagnostics.setEngineDiagnostics(
           preview.uri.toString(),
+          message.engineId,
           message.diagnostics,
           preview.uri.fsPath,
         );
@@ -179,25 +174,28 @@ export class ModelPreviewProvider extends MachineBlocksProvider {
     super(services, MODEL_RENDERER_ID);
   }
 
-  async prepare(model: BlockModel): Promise<PreparedModel> {
-    const renderer = geometryRenderer();
+  async prepare(model: BlockModel, _token?: CancellationToken, preview?: PreviewHandle): Promise<PreparedModel> {
     const { uri, filePath, rootDir, fqn } = await this.context(model);
     const jobs: CompileJob[] = [{ rootDir, file: filePath, owner: filePath }];
     this.services.tracker.track(uri, this.rendererId, jobs);
-    const scad = await ensureOutput(this.services, jobs[0]!, ".scad", path.basename(filePath));
-    const collected = await collectWithImports(this.services, scad, filePath, jobs);
+    const [engine, report] = await compiledWithEngine(
+      this.services.engines.current(),
+      ensureOutput(this.services, jobs[0]!, path.basename(filePath)),
+    );
+    checkTarget(engine, report);
+    const webview = preparedEngine(engine, preview);
+    const geometry = await engine.host.prepareModel(compiledOutput(report), this.engineContext(rootDir, filePath, jobs));
     const [typed, presetCatalogs] = await Promise.all([this.typedModel(uri, model), this.catalogs(fqn)]);
     const prepared: PreparedModel = {
-      ...collected,
-      scadPath: scad.path,
+      engine: webview,
+      payload: geometry.payload,
+      warnings: geometry.warnings,
       blockName: shortName(fqn),
-      geometryRenderer: renderer,
       customizer: customizerModel(typed, fqn),
       presetCatalogs,
     };
-    const bindingPlan = bindingPlanOf(scad.report, scad.path);
-    if (bindingPlan) {
-      prepared.bindingPlan = bindingPlan;
+    if (geometry.customization) {
+      prepared.customization = geometry.customization;
     }
     return prepared;
   }
@@ -222,20 +220,13 @@ export class ModelPreviewProvider extends MachineBlocksProvider {
   }
 }
 
-/** Binding plan of a compiled entry file, keyed in the report by the entry's report path. */
-export function bindingPlanOf(report: CompileReport, entryPath: string): BindingPlan | undefined {
-  const entry = report.files.find((file) => path.resolve(file.absolutePath) === path.resolve(entryPath));
-  return entry ? report.customizer?.[entry.path] : undefined;
-}
-
 /** machineblocks.presets: the target T of a BlockPresets(T) catalog with its parameter sets. */
 export class PresetsPreviewProvider extends MachineBlocksProvider {
   constructor(services: ProviderServices) {
     super(services, PRESETS_RENDERER_ID);
   }
 
-  async prepare(model: BlockModel): Promise<PreparedPresets> {
-    const renderer = geometryRenderer();
+  async prepare(model: BlockModel, _token?: CancellationToken, preview?: PreviewHandle): Promise<PreparedPresets> {
     const { uri, filePath, rootDir, fqn } = await this.context(model);
     const targetFqn = presetTarget(model);
     if (!targetFqn) {
@@ -247,22 +238,27 @@ export class PresetsPreviewProvider extends MachineBlocksProvider {
     const targetJob: CompileJob = { rootDir, selector: targetFqn, owner: filePath };
     const jobs = [catalogJob, targetJob];
     this.services.tracker.track(uri, this.rendererId, jobs);
-
-    const target = await ensureOutput(this.services, targetJob, ".scad", targetFqn);
-    const catalog = await ensureOutput(this.services, catalogJob, ".json", path.basename(filePath));
-    const presetFilePath = presetFileOf(catalog.report, target.path) ?? catalog.path;
-    const presetFile = presetText(this.services, presetFilePath);
-    const parameterSets = parameterSetNames(presetFile, presetFilePath);
-    const collected = await collectWithImports(this.services, target, filePath, jobs);
+    const [engine, [target, catalog]] = await compiledWithEngine(
+      this.services.engines.current(),
+      (async (): Promise<[CompileReport, CompileReport]> => [
+        await ensureOutput(this.services, targetJob, targetFqn),
+        await ensureOutput(this.services, catalogJob, path.basename(filePath)),
+      ])(),
+    );
+    checkTarget(engine, target);
+    const webview = preparedEngine(engine, preview);
+    const geometry = await engine.host.preparePresets(
+      compiledOutput(target),
+      compiledOutput(catalog),
+      this.engineContext(rootDir, filePath, jobs),
+    );
     return {
-      ...collected,
-      scadPath: target.path,
+      engine: webview,
+      payload: geometry.payload,
+      warnings: geometry.warnings,
       blockName: shortName(targetFqn),
-      geometryRenderer: renderer,
       targetFqn,
-      presetFile,
-      presetFilePath,
-      parameterSets,
+      parameterSets: geometry.parameterSets,
     };
   }
 }
@@ -275,28 +271,4 @@ export function presetTarget(model: BlockModel): string | undefined {
   }
   const argument = expression.typeArguments?.[0];
   return argument?.kind === "named" ? argument.fqn : undefined;
-}
-
-/** The catalog writes its .json at the path of T, next to T's .scad. */
-function presetFileOf(report: CompileReport, targetScad: string): string | undefined {
-  const expected = path.resolve(targetScad.replace(/\.scad$/, ".json"));
-  return report.files.find((file) => path.resolve(file.absolutePath) === expected)?.absolutePath;
-}
-
-export function parameterSetNames(text: string, file: string): string[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text);
-  } catch (error) {
-    throw new Error(`${path.basename(file)} is not valid JSON: ${(error as Error).message}`);
-  }
-  const sets = (parsed as { parameterSets?: unknown })?.parameterSets;
-  if (!sets || typeof sets !== "object" || Array.isArray(sets)) {
-    throw new Error(`${path.basename(file)} has no parameterSets.`);
-  }
-  const names = Object.keys(sets);
-  if (names.length === 0) {
-    throw new Error(`${path.basename(file)} defines no parameter sets.`);
-  }
-  return names;
 }

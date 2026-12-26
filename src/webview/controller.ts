@@ -1,4 +1,4 @@
-import type { Diagnostic as ScadDiagnostic, MeshModel, ScadFile } from "@machineblocks/scad-renderer";
+import type { EngineMessage, MeshModel } from "@machineblocks/geometry-engine";
 import type { PreviewRenderContext } from "../blockmlApi";
 import type { WebviewToHostMessage } from "../shared/protocol";
 import type { StoredCustomizer } from "./customizer/values";
@@ -8,22 +8,6 @@ import { runExport, type RenderedModel } from "./exportActions";
 export interface PersistedState {
   presetName?: string;
   customizer?: StoredCustomizer;
-}
-
-/** Binary file contents as Uint8Array; webview messages may deliver them as other buffer types. */
-export function receivedFiles(files: readonly { path: string; content: unknown }[]): ScadFile[] {
-  return files.map(({ path, content }) => {
-    if (typeof content === "string" || content instanceof Uint8Array) {
-      return { path, content };
-    }
-    if (content instanceof ArrayBuffer) {
-      return { path, content: new Uint8Array(content) };
-    }
-    if (ArrayBuffer.isView(content)) {
-      return { path, content: new Uint8Array(content.buffer, content.byteOffset, content.byteLength) };
-    }
-    throw new Error(`Unsupported content of ${path}.`);
-  });
 }
 
 /** Choose the stored preset when it still exists, otherwise the first one. */
@@ -38,12 +22,12 @@ export function choosePreset(parameterSets: readonly string[], stored: string | 
 export class PreviewController {
   blockName = "model";
   presetName: string | undefined;
-  /** Key of the customizer values the preview currently asks for. */
-  definesKey: string | undefined;
+  /** Key of the engine parameters the preview currently asks for. */
+  parametersKey: string | undefined;
   private rendered: RenderedModel | undefined;
   private rendering = false;
   private startedPreset: string | undefined;
-  private startedDefines: string | undefined;
+  private startedParameters: string | undefined;
   private notice: string | undefined;
   private readonly listeners = new Set<() => void>();
 
@@ -66,15 +50,15 @@ export class PreviewController {
     this.context.setState({ ...(this.context.getState<PersistedState>() ?? {}), customizer });
   }
 
-  renderStarted(presetName: string | undefined, definesKey?: string): void {
+  renderStarted(presetName: string | undefined, parametersKey?: string): void {
     this.rendering = true;
     this.startedPreset = presetName;
-    this.startedDefines = definesKey;
+    this.startedParameters = parametersKey;
   }
 
   renderCompleted(model: MeshModel): void {
     this.rendering = false;
-    this.rendered = { model, presetName: this.startedPreset, definesKey: this.startedDefines };
+    this.rendered = { model, presetName: this.startedPreset, parametersKey: this.startedParameters };
   }
 
   renderFailed(): void {
@@ -85,8 +69,8 @@ export class PreviewController {
     this.context.postMessage(message);
   }
 
-  reportDiagnostics(diagnostics: ScadDiagnostic[]): void {
-    this.post({ type: "scadDiagnostics", diagnostics });
+  reportDiagnostics(engineId: string, diagnostics: EngineMessage[]): void {
+    this.post({ type: "engineDiagnostics", engineId, diagnostics });
   }
 
   async runAction(actionId: string): Promise<void> {
@@ -96,7 +80,7 @@ export class PreviewController {
         {
           blockName: this.blockName,
           presetName: this.presetName,
-          definesKey: this.definesKey,
+          parametersKey: this.parametersKey,
           rendered: this.rendered,
           rendering: this.rendering,
         },

@@ -6,7 +6,7 @@ import {
   Uri,
   type DiagnosticCollection,
 } from "vscode";
-import type { Diagnostic as ScadDiagnostic } from "@machineblocks/scad-renderer";
+import type { EngineMessage } from "@machineblocks/geometry-engine";
 import type { CompileOutcome } from "./compileService";
 import { jobKey } from "./compileService";
 
@@ -23,7 +23,7 @@ const COMPILE_SEVERITY: Record<CompileDiagnostic["severity"], DiagnosticSeverity
   recommendation: DiagnosticSeverity.Hint,
 };
 
-const SCAD_SEVERITY: Record<ScadDiagnostic["severity"], DiagnosticSeverity> = {
+const ENGINE_SEVERITY: Record<EngineMessage["severity"], DiagnosticSeverity> = {
   error: DiagnosticSeverity.Error,
   warning: DiagnosticSeverity.Warning,
   info: DiagnosticSeverity.Information,
@@ -86,8 +86,13 @@ export class AddonDiagnostics {
     }
   }
 
-  /** OpenSCAD diagnostics of one preview, with real file paths. */
-  setScadDiagnostics(previewUri: string, diagnostics: readonly ScadDiagnostic[], fallbackFile: string): void {
+  /** Render diagnostics of one preview's geometry engine, with real file paths. */
+  setEngineDiagnostics(
+    previewUri: string,
+    engineId: string,
+    diagnostics: readonly EngineMessage[],
+    fallbackFile: string,
+  ): void {
     const entries = new Map<string, Diagnostic[]>();
     for (const item of diagnostics) {
       const file = item.file && path.isAbsolute(item.file) ? item.file : fallbackFile;
@@ -95,16 +100,16 @@ export class AddonDiagnostics {
       const diagnostic = new Diagnostic(
         new Range(line, 0, line, 0),
         item.message,
-        SCAD_SEVERITY[item.severity] ?? DiagnosticSeverity.Error,
+        ENGINE_SEVERITY[item.severity] ?? DiagnosticSeverity.Error,
       );
-      diagnostic.source = "openscad";
+      diagnostic.source = engineId;
       entries.set(file, [...(entries.get(file) ?? []), diagnostic]);
     }
-    this.replace(`openscad:${previewUri}`, entries);
+    this.replace(`engine:${previewUri}`, entries);
   }
 
-  clearScadDiagnostics(previewUri: string): void {
-    this.replace(`openscad:${previewUri}`, new Map());
+  clearEngineDiagnostics(previewUri: string): void {
+    this.replace(`engine:${previewUri}`, new Map());
   }
 
   private replace(producer: string, entries: Map<string, Diagnostic[]>): void {

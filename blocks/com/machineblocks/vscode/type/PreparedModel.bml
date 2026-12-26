@@ -1,11 +1,12 @@
 <vtype:PreparedModel xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
   xmlns:vtype="com.machineblocks.vscode.type"
-  xmlns:rtype="com.machineblocks.scad.renderer.type"
-  xmlns:rapi="com.machineblocks.bml.target.render.api"
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation"
   xmlns:type="org.blockml.bml.type">
 
   <baseType>
-    rtype:CollectedScad
+    type:StructType
   </baseType>
   <is>
     The prepared payload of the MachineBlocks 3D preview
@@ -13,58 +14,83 @@
   <documentation>
     <![CDATA[
     Result of `prepare` of the `machineblocks.model` host provider, delivered to the webview as
-    `data.prepared`. It is the `CollectedScad` of the compiled output of the previewed Block or
-    Set, plus the fields below. File contents are text or plain `Uint8Array` (not Node.js
-    `Buffer`, which webview messages do not deliver as `Uint8Array`); the webview turns any
-    other buffer type it receives back into `Uint8Array` before rendering.
+    `data.prepared`. The add-on does not read `payload`; it comes from `prepareModel` of the
+    selected engine's host part (gdoc:EngineContract) and goes unchanged to the engine's
+    webview part.
 
-    The preview is always built from the in-memory compile result (CompileOutput).
-    `prepare` compiles with `write: false` when there is no last successful report with content
-    in memory. Persisting that result to disk is independent and does not change the preview
-    source. When persist is off, files already present in the output directory are not used.
+    ## Compiled output
 
-    A compiled file imports the generated files of other definitions: the ConfigSet, child
-    types of composites, part types of Sets. A compile of one file or selector does not produce
-    them. A `missing` reference under the report's `outDir` is the output of the definition at
-    that FQN path (render target FQN naming and import rules), so `prepare` compiles that FQN
-    with `write: false` and collects again, until no such reference is missing. These compiles
-    belong to the preview's jobs, so they are repeated when a saved Block refreshes it. Missing
-    references outside `outDir` belong to other packages, which must ship their output.
+    The preview is always built from the in-memory compile result (vscode:CompileOutput).
+    `prepare` compiles the previewed file with `write: false` when there is no last report, or
+    when a file of the last successful report has no content in memory. A failed last report
+    fails `prepare` with its errors, so the preview does not show an outdated model.
 
-    `geometryRenderer` is the selected `machineblocks.renderer` value. The webview starts the
-    matching engine; today only `openscad-wasm` is available.
+    The engine receives the report as gtype:CompiledOutput and an engine context:
 
-    `files` also contains the MachineBlocks library assets (vscode:LibraryAssets), which the
-    library loads by computed path.
+    - `readFile` reads compile output from memory first and everything else from the
+      filesystem. When persist is off, files under the compile output directory are not read
+      from disk, so a stale file cannot replace the in-memory compile. File contents from disk
+      are plain `Uint8Array`.
+    - `compileDefinition(fqn)` compiles another definition with `write: false`, reusing its
+      last report like above, and rejects with the compile errors. These compiles belong to
+      the preview's jobs, so they are repeated when a saved Block refreshes it.
 
-    `prepare` throws instead of returning a payload when the compile fails, when references are
-    `missing`, or when `limitExceeded` is set; the BlockML preview shows the message as a banner.
-    `unresolved` references are passed on and shown as warnings.
+    Before calling the engine, `prepare` checks the compile target (vscode:EngineInstallation).
+
+    ## Messages
+
+    `prepare` throws instead of returning a payload when the compile fails, when the engine is
+    not available, or when the engine's `prepareModel` rejects; the BlockML preview shows the
+    message as a banner. The engine's `warnings` are shown below the view.
     ]]>
   </documentation>
+  <references>
+    <see type="gtype:PreparedGeometry" relation="Requires">
+      What the engine's host part returns.
+    </see>
+    <see type="vscode:EngineInstallation" relation="SeeAlso">
+      Which engine prepares the payload.
+    </see>
+    <see type="gdoc:EngineContract" relation="Requires">
+      prepareModel and the engine context.
+    </see>
+  </references>
   <properties>
-    <scadPath type="type:FilePath">
+    <engine type="vtype:PreparedEngine">
       <documentation>
-        Absolute planned path of the compiled entry file, used as the collector entry even when
-        the file is not written to disk.
+        The engine that prepared `payload` and that renders it. (required)
       </documentation>
-    </scadPath>
-    <geometryRenderer type="type:Text">
+    </engine>
+    <payload type="type:Text">
       <documentation>
-        Selected geometry renderer id, today openscad-wasm.
+        Engine data, opaque to the add-on. TS type: unknown. (required)
       </documentation>
-    </geometryRenderer>
+    </payload>
     <blockName type="type:Text">
       <documentation>
         Short name of the previewed Block. Used for export file names and the 3MF title.
+        (required)
       </documentation>
     </blockName>
+    <customization type="gtype:CustomizationPlan">
+      <documentation>
+        Which customizer properties and config profiles the engine applies. Omitted when the
+        engine provides none, for example for a Set (vscode:Customizer).
+      </documentation>
+    </customization>
     <customizer type="vtype:CustomizerModel">
       <documentation>
         Renderer-independent customizer fields of the previewed Block or Set. Only the
         machineblocks.model preview sets it (vscode:Customizer).
       </documentation>
     </customizer>
+  </properties>
+  <aggregations>
+    <warnings type="gtype:EngineMessage[]">
+      <documentation>
+        Problems from the engine's host part that do not stop rendering.
+      </documentation>
+    </warnings>
     <presetCatalogs type="vtype:PresetCatalog[]">
       <documentation>
         Preset catalogs whose target is exactly the previewed Block, with resolved presets.
@@ -72,14 +98,5 @@
         BlockML extension cannot search types (vscode:Customizer).
       </documentation>
     </presetCatalogs>
-    <bindingPlan type="rapi:BindingPlan">
-      <documentation>
-        Binding plan of the compiled entry file, from the customizer entry of the
-        @machineblocks/cli compile report under the entry's report path. It belongs to the
-        geometry renderer's compile target (today machineblocks-v3-scad) and translates
-        customizer values into that renderer's input. Omitted when the report has none, for
-        example for a Set.
-      </documentation>
-    </bindingPlan>
-  </properties>
+  </aggregations>
 </vtype:PreparedModel>

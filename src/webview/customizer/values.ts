@@ -1,4 +1,4 @@
-import type { BindingPlan, BindingStatus, PlanConfig } from "@machineblocks/render-target/customizer";
+import type { CustomizationConfig, CustomizationPlan } from "@machineblocks/geometry-engine";
 import type { CustomizerField, PresetCatalog, ResolvedPreset } from "../../shared/customizer";
 
 /** An edited value with the type it was edited for. */
@@ -18,7 +18,7 @@ export interface StoredCustomizer {
 }
 
 /** The chosen profile while the plan still offers it; the default profile counts as no choice. */
-export function profileChoice(config: PlanConfig | undefined, chosen: string | undefined): string | undefined {
+export function profileChoice(config: CustomizationConfig | undefined, chosen: string | undefined): string | undefined {
   return chosen !== undefined &&
     chosen !== config?.defaultProfile &&
     config?.profiles.some((profile) => profile.id === chosen)
@@ -99,33 +99,28 @@ export function keptPresetChoice(catalogs: readonly PresetCatalog[], choice: Pre
   return catalog.presets.some((preset) => preset.id === choice.presetId) ? choice : { catalogFqn: catalog.fqn };
 }
 
-/** Property name to value, as encodeDefines takes them. */
+/** Property name to value, as the engine's encodeParameters takes them. */
 export function editedValues(stored: StoredValues): Record<string, unknown> {
   return Object.fromEntries(Object.entries(stored).map(([name, entry]) => [name, entry.value]));
 }
 
 export interface FieldEffect {
-  /** True when the renderer applies a value of this property. */
+  /** True when the geometry engine applies a value of this property. */
   effective: boolean;
-  status?: BindingStatus;
   reason?: string;
 }
 
-/** Whether the renderer applies a property, from the binding plan. */
-export function fieldEffect(plan: BindingPlan | undefined, name: string): FieldEffect {
+/** Whether the geometry engine applies a property, from its customization plan. */
+export function fieldEffect(plan: CustomizationPlan | undefined, name: string): FieldEffect {
   if (!plan) {
-    return { effective: false, reason: "The renderer provides no binding plan for this definition." };
+    return { effective: false, reason: "The geometry engine provides no customization plan for this definition." };
   }
-  const binding = plan.properties.find((property) => property.name === name);
-  if (!binding) {
-    return { effective: false, reason: "The binding plan does not list this property." };
+  const property = plan.properties.find((candidate) => candidate.name === name);
+  if (!property) {
+    return { effective: false, reason: "The customization plan does not list this property." };
   }
-  if (binding.status === "bound") {
-    return { effective: true, status: binding.status };
+  if (property.effective) {
+    return { effective: true };
   }
-  return {
-    effective: false,
-    status: binding.status,
-    reason: binding.reason ?? (binding.expression ? `Derived from ${binding.expression}.` : binding.status),
-  };
+  return { effective: false, reason: property.reason ?? "The geometry engine does not apply this property." };
 }

@@ -2,8 +2,8 @@
   xmlns:vscode="com.machineblocks.vscode"
   xmlns:vtype="com.machineblocks.vscode.type"
   xmlns:core="org.blockml.bml.core"
-  xmlns:rapi="com.machineblocks.bml.target.render.api"
-  xmlns:rcap="com.machineblocks.bml.target.render.capability">
+  xmlns:gtype="com.machineblocks.bml.geometry.type"
+  xmlns:gdoc="com.machineblocks.bml.geometry.documentation">
 
   <baseType>
     core:Documentation
@@ -25,14 +25,13 @@
     Above the properties, a dropdown selects the config profile. The config profile is a
     setting above the Block properties, not a field of the customizer: it selects one
     ConfigProfile of the ConfigSet the compile resolved for the previewed file. The profiles,
-    their names and the preselected default come from the binding plan (rapi:PlanConfig).
-    The dropdown is shown only when the plan has a config.
+    their names and the preselected default come from the engine's customization plan
+    (gtype:CustomizationPlan `config`). The dropdown is shown only when the plan has a config.
 
-    The chosen profile id is passed to `encodeDefines` as its `configProfile` option
-    (rapi:EncodeDefinesOptions); how the renderer selects the profile is renderer data of the
-    plan, which the add-on does not read. For the reference renderer it becomes a define of the
-    file's profile variable, but another renderer may apply it differently. The default profile
-    is not passed, so the default renders the compiled file unchanged.
+    The chosen profile id is passed to the engine's `encodeParameters` as its `configProfile`
+    option; how the engine selects the profile is its own business. The reference engine
+    turns it into a define of the file's profile variable. The default profile is not passed,
+    so the default renders the compiled file unchanged.
 
     The choice is kept in the preview state like the property values and dropped when the
     profile no longer exists. Choosing another ConfigSet is not part of the customizer: it would
@@ -98,16 +97,16 @@
 
     ## Translation
 
-    The renderer translates the values, not the add-on. For the reference renderer the compile
-    report of @machineblocks/cli carries a binding plan per compiled block file
-    (rapi:BindingPlan, rcap:CustomizerBindings). The webview passes the plan and the edited
-    values to `encodeDefines` of `@machineblocks/render-target/customizer` (rcap:EncodeDefines)
-    and renders with the resulting `defines`, which the OpenSCAD renderer passes as `-D`
-    overrides. No preset file is created.
+    The geometry engine translates the values, not the add-on. The webview passes the payload,
+    the edited values and the chosen config profile to `encodeParameters` of the engine's view
+    (gdoc:EngineContract) and renders with the resulting `parameters`. Without edited values
+    and without a chosen profile nothing is encoded, so the compiled file renders unchanged.
+    No preset file is created.
 
-    The plan states for each property whether it reaches the renderer. A property with status
-    `derived`, `notEmitted` or `unsupported` is still shown and editable, marked as having no
-    effect in the current renderer, with the plan's reason as tooltip. A value the renderer
+    The customization plan (gtype:CustomizationPlan, vtype:PreparedModel `customization`)
+    states for each property whether it reaches the engine. A property that is not effective
+    is still shown and editable, marked as having no effect in the current engine, with the
+    plan's reason as tooltip; so is a property the plan does not list. A value the engine
     rejects is shown as an error at its field and not rendered. Without a plan, for example for
     a Set, every field is marked as having no effect.
 
@@ -127,23 +126,14 @@
     <see type="vtype:CustomizerModel" relation="Requires">
       Fields and type descriptions.
     </see>
-    <see type="rapi:BindingPlan" relation="Requires">
-      Translation data of the reference renderer.
+    <see type="gtype:CustomizationPlan" relation="Requires">
+      Which properties and config profiles the engine applies.
     </see>
     <see type="vtype:PresetCatalog" relation="Requires">
       Catalogs and resolved presets for the preset dropdowns.
     </see>
-    <see type="rapi:PlanConfig" relation="Requires">
-      Profiles of the resolved ConfigSet for the config profile dropdown.
-    </see>
-    <see type="rapi:EncodeDefinesOptions" relation="Requires">
-      How the chosen profile reaches the renderer.
-    </see>
-    <see type="rcap:CustomizerBindings" relation="SeeAlso">
-      How the render target builds the plan.
-    </see>
-    <see type="rcap:EncodeDefines" relation="Requires">
-      How the webview turns values into defines.
+    <see type="gdoc:EngineContract" relation="Requires">
+      How the webview turns values into engine parameters.
     </see>
     <see type="vscode:RenderAgnostic" relation="SeeAlso">
       Why the customizer knows only BML values.

@@ -1,7 +1,7 @@
 {
   "name": "machineblocks-vscode",
   "displayName": "MachineBlocks",
-  "description": "MachineBlocks add-on for BlockML: compiles Blocks for the selected renderer and previews them in 3D with STL and 3MF export. OpenSCAD is the reference renderer.",
+  "description": "MachineBlocks add-on for BlockML: compiles Blocks and previews them in 3D with the selected geometry engine, with STL and 3MF export. The engine is installed on first use; OpenSCAD WASM is the reference engine.",
   "version": "0.2.1",
   "publisher": "machineblocks",
   "license": "Apache-2.0",
@@ -33,16 +33,21 @@
           "default": true,
           "description": "Compile MachineBlocks BML files when they are saved. The compile result is kept in memory; machineblocks.persistCompileOutput decides whether it is also written to the filesystem."
         },
-        "machineblocks.renderer": {
+        "machineblocks.geometryEngine": {
           "type": "string",
           "default": "openscad-wasm",
           "enum": [
             "openscad-wasm"
           ],
           "enumDescriptions": [
-            "OpenSCAD WASM (reference renderer)"
+            "OpenSCAD WASM (reference engine, @machineblocks/geometry-engine-openscad-wasm)"
           ],
-          "description": "Geometry renderer used for the 3D preview. OpenSCAD WASM is the reference renderer. Further renderers can be added later; transition phases may run several at once."
+          "description": "Geometry engine that prepares and renders the 3D preview. The engine package is downloaded from the npm registry on first use."
+        },
+        "machineblocks.geometryEnginePath": {
+          "type": "string",
+          "default": "",
+          "description": "Directory of a local geometry engine package to use instead of the downloaded one, for engine development or offline use. Its id must match machineblocks.geometryEngine. Empty to use the installed package."
         },
         "machineblocks.persistCompileOutput": {
           "type": "boolean",
@@ -119,10 +124,7 @@
     "@blockml/cli": "^0.9.27",
     "@blockml/lsp": "^0.9.27",
     "@blockml/parser": "^0.9.27",
-    "@machineblocks/render-target": "^3.0.1",
-    "@machineblocks/scad-react": "^0.1.2",
-    "@machineblocks/scad-renderer": "^0.1.2",
-    "@machineblocks/scad-renderer-wasm": "^0.1.2",
+    "@machineblocks/geometry-engine": "file:../machineblocks-renderer/packages/machineblocks-geometry-engine",
     "@types/node": "^20.19.43",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

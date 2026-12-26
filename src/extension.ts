@@ -13,10 +13,16 @@ import { AddonDiagnostics, DIAGNOSTIC_COLLECTION } from "./compile/diagnostics";
 import type { Compiler } from "./compile/types";
 import { WorkerCompiler } from "./compile/workerCompiler";
 import { CompileOnSave } from "./compileOnSave";
+import { ENGINE_STORAGE_DIRECTORY, GeometryEngines, type GeometryEnginesOptions } from "./engine/geometryEngines";
 import { findPresetCatalogs } from "./preview/presetCatalogs";
 import { PreviewTracker } from "./preview/previewTracker";
 import { ModelPreviewProvider, PresetsPreviewProvider } from "./preview/providers";
-import { persistCompileOutput } from "./settings";
+import {
+  GEOMETRY_ENGINE_PATH_SETTING,
+  GEOMETRY_ENGINE_SETTING,
+  PERSIST_COMPILE_OUTPUT_SETTING,
+  persistCompileOutput,
+} from "./settings";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "./shared/protocol";
 
 export const BLOCKML_EXTENSION_ID = "blockml.blockml";
@@ -24,6 +30,7 @@ const SUPPORTED_API_VERSION: SupportedApiVersion = 1;
 
 export interface ActivateOptions {
   createCompiler?: (log: (line: string) => void) => Compiler;
+  engineOptions?: Omit<GeometryEnginesOptions, "storageDir" | "log">;
 }
 
 export async function activate(context: ExtensionContext, options: ActivateOptions = {}): Promise<void> {
@@ -54,10 +61,17 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
   );
   const diagnostics = new AddonDiagnostics(languages.createDiagnosticCollection(DIAGNOSTIC_COLLECTION));
   const tracker = new PreviewTracker();
+  const engines = new GeometryEngines({
+    ...options.engineOptions,
+    storageDir: path.join(context.globalStorageUri.fsPath, ENGINE_STORAGE_DIRECTORY),
+    log,
+  });
+  engines.prefetch();
   const services = {
     compiler,
     tracker,
     diagnostics,
+    engines,
     typedBlockModel: (uri: Uri) => api.getBlockModel(uri, { includeTypeDescriptions: true }),
     presetCatalogs: (blockFqn: string) => findPresetCatalogs(api, blockFqn),
   };
@@ -74,14 +88,18 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
     api.registerPreviewProvider(MODEL_RENDERER_ID, new ModelPreviewProvider(services)),
     api.registerPreviewProvider(PRESETS_RENDERER_ID, new PresetsPreviewProvider(services)),
     workspace.onDidChangeConfiguration((event) => {
-      if (
-        !event.affectsConfiguration("machineblocks.renderer") &&
-        !event.affectsConfiguration("machineblocks.persistCompileOutput")
-      ) {
+      const engineChanged =
+        event.affectsConfiguration(GEOMETRY_ENGINE_SETTING) || event.affectsConfiguration(GEOMETRY_ENGINE_PATH_SETTING);
+      const persistChanged = event.affectsConfiguration(PERSIST_COMPILE_OUTPUT_SETTING);
+      if (!engineChanged && !persistChanged) {
         return;
       }
       void (async () => {
-        if (event.affectsConfiguration("machineblocks.persistCompileOutput") && persistCompileOutput()) {
+        if (engineChanged) {
+          engines.reset();
+          engines.prefetch();
+        }
+        if (persistChanged && persistCompileOutput()) {
           await compiler.persistMemory();
         }
         await api.refreshPreviews();

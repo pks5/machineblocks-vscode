@@ -31,6 +31,8 @@ const builds = [
     format: "iife",
     target: "es2022",
     jsx: "automatic",
+    // A linked @machineblocks/geometry-engine resolves react and three from its own checkout; one copy each.
+    alias: { react: "./node_modules/react", "react-dom": "./node_modules/react-dom", three: "./node_modules/three" },
     define: { "process.env.NODE_ENV": JSON.stringify(production ? "production" : "development") },
   },
 ];

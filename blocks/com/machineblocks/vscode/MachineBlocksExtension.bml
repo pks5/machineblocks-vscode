@@ -27,11 +27,12 @@
       `blockml.preview.registerRenderer` for both ids, and one host provider per renderer;
     - compiling on save (vscode:CompileOnSave) with its setting;
     - the persist setting of vscode:CompileOutput;
-    - the geometry renderer setting and the catalog of vscode:GeometryRenderer engines;
-    - the OpenSCAD runtime (vscode:OpenScadRuntime) of the reference renderer.
+    - the geometry engine settings and the catalog of vscode:GeometryEngine entries, installed
+      on first use (vscode:EngineInstallation).
 
-    The add-on is perspectively render-agnostic (vscode:RenderAgnostic). OpenSCAD is the
-    reference geometry renderer. Today only `openscad-wasm` is available.
+    The add-on is render-agnostic (vscode:RenderAgnostic): it ships no geometry engine and
+    knows engines only through their contract. OpenSCAD WASM (`openscad-wasm`) is the first
+    and reference engine.
 
     `machineblocks.model` previews Blocks and Sets as a rotatable 3D model of their compiled
     output. `machineblocks.presets` previews `BlockPresets(T)` catalogs: it renders T with
@@ -50,10 +51,10 @@
       In-memory compile result, optionally persisted.
     </see>
     <see type="vscode:RenderAgnostic" relation="SeeAlso">
-      OpenSCAD as reference renderer; further renderers later.
+      Geometry engines behind a contract; OpenSCAD WASM is the reference engine.
     </see>
-    <see type="vscode:OpenScadRuntime" relation="Requires">
-      Runtime used by the reference webview renderer.
+    <see type="vscode:EngineInstallation" relation="Requires">
+      The selected engine that prepares and renders the previews.
     </see>
   </references>
   <properties>
@@ -76,13 +77,13 @@
       </documentation>
     </displayName>
     <description type="type:Text">
-      <value>MachineBlocks add-on for BlockML: compiles Blocks for the selected renderer and previews them in 3D with STL and 3MF export. OpenSCAD is the reference renderer.</value>
+      <value>MachineBlocks add-on for BlockML: compiles Blocks and previews them in 3D with the selected geometry engine, with STL and 3MF export. The engine is installed on first use; OpenSCAD WASM is the reference engine.</value>
       <documentation>
         Marketplace description.
       </documentation>
     </description>
     <version type="type:Version">
-      <value>0.1.2</value>
+      <value>0.2.1</value>
       <documentation>
         Extension package version.
       </documentation>
@@ -102,7 +103,8 @@
     <license type="type:Text">
       <value>Apache-2.0</value>
       <documentation>
-        License of the add-on's own code. The shipped OpenSCAD runtime keeps its GPL license.
+        License of the add-on. It ships no geometry engine; installed engines keep their own
+        licenses.
       </documentation>
     </license>
   </properties>
@@ -141,17 +143,23 @@
           <defaultValue>true</defaultValue>
           <description>Compile MachineBlocks BML files when they are saved. The compile result is kept in memory; machineblocks.persistCompileOutput decides whether it is also written to the filesystem.</description>
         </contrib:Setting>
-        <contrib:Setting bml:id="renderer">
-          <key>machineblocks.renderer</key>
+        <contrib:Setting bml:id="geometryEngine">
+          <key>machineblocks.geometryEngine</key>
           <valueKind>string</valueKind>
           <defaultValue>"openscad-wasm"</defaultValue>
-          <description>Geometry renderer used for the 3D preview. OpenSCAD WASM is the reference renderer. Further renderers can be added later; transition phases may run several at once.</description>
+          <description>Geometry engine that prepares and renders the 3D preview. The engine package is downloaded from the npm registry on first use.</description>
           <enumValues>
             <type:TextEntity value="openscad-wasm" />
           </enumValues>
           <enumDescriptions>
-            <type:TextEntity value="OpenSCAD WASM (reference renderer)" />
+            <type:TextEntity value="OpenSCAD WASM (reference engine, @machineblocks/geometry-engine-openscad-wasm)" />
           </enumDescriptions>
+        </contrib:Setting>
+        <contrib:Setting bml:id="geometryEnginePath">
+          <key>machineblocks.geometryEnginePath</key>
+          <valueKind>string</valueKind>
+          <defaultValue>""</defaultValue>
+          <description>Directory of a local geometry engine package to use instead of the downloaded one, for engine development or offline use. Its id must match machineblocks.geometryEngine. Empty to use the installed package.</description>
         </contrib:Setting>
         <contrib:Setting bml:id="persistCompileOutput">
           <key>machineblocks.persistCompileOutput</key>
@@ -164,20 +172,20 @@
         contributes.configuration.properties.
       </documentation>
     </settings>
-    <geometryRenderers type="vscode:GeometryRenderer[]">
+    <geometryEngines type="vscode:GeometryEngine[]">
       <composition>
-        <vscode:GeometryRenderer bml:id="openScadWasm">
-          <rendererId>openscad-wasm</rendererId>
+        <vscode:GeometryEngine bml:id="openScadWasm">
+          <engineId>openscad-wasm</engineId>
           <displayName>OpenSCAD WASM</displayName>
-          <compileTarget>machineblocks-v3-scad</compileTarget>
-          <reference>true</reference>
-          <available>true</available>
-        </vscode:GeometryRenderer>
+          <packageName>@machineblocks/geometry-engine-openscad-wasm</packageName>
+          <versionRange>^3.0.1</versionRange>
+        </vscode:GeometryEngine>
       </composition>
       <documentation>
-        Geometry engines the renderer setting can select. Only available engines are offered.
+        Geometry engines the engine setting can select, in enum order. VS Code settings have no
+        dynamic enums, so the setting lists every known engine, installed or not.
       </documentation>
-    </geometryRenderers>
+    </geometryEngines>
     <renderers type="contrib:PreviewRenderer[]">
       <composition>
         <contrib:PreviewRenderer bml:id="modelRenderer">
