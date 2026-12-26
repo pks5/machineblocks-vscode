@@ -38,6 +38,27 @@
     profile no longer exists. Choosing another ConfigSet is not part of the customizer: it would
     need a recompile with another ConfigSet.
 
+    ## Block presets
+
+    Next to the config profile, on the same level, two read-only dropdowns apply presets of a
+    preset catalog (vtype:PresetCatalog):
+
+    - Block presets: the `BlockPresets(T)` catalogs whose target T is exactly the previewed
+      Block, from the project and the installed BlockML packages.
+    - Preset: the presets of the chosen catalog, disabled while no catalog is chosen.
+
+    Both start without a choice. Choosing a preset writes its values into the customizer, once,
+    as if the user had edited those fields: only properties the preset sets are overwritten,
+    all other customizer values stay as they are. Values for properties that are not editable
+    fields (expressions, read-only or not public) and unresolved preset values are skipped and
+    listed below the dropdown. The written values stay editable. Choosing no preset or another
+    catalog changes no values; Reset all returns to the BML values.
+
+    Read-only means the presets themselves are not changed or saved. The chosen catalog and
+    preset live only in the open preview: they are not stored in the preview state and start
+    empty for every preview. When a refresh no longer lists the chosen catalog or preset, the
+    choice is cleared. The written values are customizer values like any other (see Values).
+
     ## Fields
 
     The fields are the public effective properties of the previewed definition, inherited
@@ -108,6 +129,9 @@
     </see>
     <see type="rapi:BindingPlan" relation="Requires">
       Translation data of the reference renderer.
+    </see>
+    <see type="vtype:PresetCatalog" relation="Requires">
+      Catalogs and resolved presets for the preset dropdowns.
     </see>
     <see type="rapi:PlanConfig" relation="Requires">
       Profiles of the resolved ConfigSet for the config profile dropdown.

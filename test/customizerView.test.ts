@@ -86,6 +86,10 @@ function render(overrides: Partial<CustomizerProps> = {}): string {
       values: {},
       errors: {},
       onSelectProfile: vi.fn(),
+      catalogs: [],
+      presetChoice: {},
+      onSelectCatalog: vi.fn(),
+      onSelectPreset: vi.fn(),
       onChange: vi.fn(),
       onReset: vi.fn(),
       onResetAll: vi.fn(),
@@ -143,6 +147,34 @@ describe("Customizer", () => {
     expect(html).toContain("configProfile: Unknown.");
     expect(render({ plan: { ...plan, config } })).toContain('<option value="fine" selected="">Fine</option>');
     expect(render()).not.toContain("Config profile");
+  });
+
+  it("offers read-only preset catalogs and their presets next to the config profile", () => {
+    const empty = render();
+    expect(empty).toContain('aria-label="Block presets" disabled=""');
+    expect(empty).toContain("None found");
+    expect(empty).toContain('aria-label="Preset" disabled=""');
+
+    const catalogs = [
+      {
+        fqn: "a.BrickPresets",
+        uri: "file:///a/BrickPresets.bml",
+        presets: [{ id: "b1", name: "Brick 1x1", values: {} }, { id: "b2", values: {} }],
+      },
+      { fqn: "b.MorePresets", uri: "file:///b/MorePresets.bml", presets: [] },
+    ];
+    const none = render({ catalogs });
+    expect(none).toContain('<option value="" selected="">None</option><option value="a.BrickPresets">BrickPresets</option>');
+    expect(none).toContain('aria-label="Preset" disabled=""');
+
+    const chosen = render({
+      catalogs,
+      presetChoice: { catalogFqn: "a.BrickPresets", presetId: "b2", skipped: [{ property: "height", reason: "read-only" }] },
+    });
+    expect(chosen).toContain('title="a.BrickPresets"');
+    expect(chosen).toContain('<option value="b1">Brick 1x1</option><option value="b2" selected="">b2</option>');
+    expect(chosen).toContain("Not applied: height (read-only)");
+    expect(chosen.indexOf("Preset")).toBeLessThan(chosen.indexOf("Properties"));
   });
 
   it("explains JSON editing without type descriptions", () => {

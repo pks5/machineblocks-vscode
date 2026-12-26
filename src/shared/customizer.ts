@@ -1,7 +1,14 @@
 import type { TypeExpression } from "@blockml/bom";
-import type { TypeDescription } from "@blockml/lsp";
+import type { ResolvedPreset, TypeDescription } from "@blockml/lsp";
 
-export type { TypeDescription, TypeExpression };
+export type { ResolvedPreset, TypeDescription, TypeExpression };
+
+/** com.machineblocks.vscode.type.PresetCatalog */
+export interface PresetCatalog {
+  fqn: string;
+  uri: string;
+  presets: ResolvedPreset[];
+}
 
 /** com.machineblocks.vscode.type.CustomizerField */
 export interface CustomizerField {

@@ -12,7 +12,17 @@ import type { CustomizerField } from "../shared/customizer";
 import type { PreparedModel, PreparedPresets } from "../shared/protocol";
 import { choosePreset, type PreviewController } from "./controller";
 import { Customizer } from "./customizer/Customizer";
-import { editedValues, profileChoice, retainValues, storedFor, typeKey, type StoredValues } from "./customizer/values";
+import {
+  applyPreset,
+  editedValues,
+  keptPresetChoice,
+  profileChoice,
+  retainValues,
+  storedFor,
+  typeKey,
+  type PresetChoice,
+  type StoredValues,
+} from "./customizer/values";
 
 export interface PreviewAppProps {
   kind: "model" | "presets";
@@ -84,6 +94,12 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
     }
   }, [controller, model, plan]);
 
+  const catalogs = useMemo(() => (model ? (prepared.presetCatalogs ?? []) : []), [model, prepared.presetCatalogs]);
+  const [presetChoice, setPresetChoice] = useState<PresetChoice>({});
+  useEffect(() => {
+    setPresetChoice((current) => keptPresetChoice(catalogs, current));
+  }, [catalogs]);
+
   const encoded = useMemo(() => {
     const edited = editedValues(values);
     return plan && (Object.keys(edited).length > 0 || configProfile !== undefined)
@@ -114,6 +130,21 @@ function useCustomizer(prepared: PreparedModel, controller: PreviewController, e
     },
     resetAll: () => update({ ...state, values: {} }),
     selectProfile: (id: string) => update({ ...state, configProfile: profileChoice(plan?.config, id) }),
+    catalogs,
+    presetChoice,
+    selectCatalog: (fqn: string | undefined) => setPresetChoice(fqn ? { catalogFqn: fqn } : {}),
+    selectPreset: (id: string | undefined) => {
+      const preset = catalogs
+        .find((catalog) => catalog.fqn === presetChoice.catalogFqn)
+        ?.presets.find((candidate) => candidate.id === id);
+      if (!preset || !model) {
+        setPresetChoice({ catalogFqn: presetChoice.catalogFqn });
+        return;
+      }
+      const applied = applyPreset(values, model.fields, preset);
+      update({ ...state, values: applied.values });
+      setPresetChoice({ catalogFqn: presetChoice.catalogFqn, presetId: preset.id, skipped: applied.skipped });
+    },
   };
 }
 
@@ -202,6 +233,10 @@ export function PreviewApp({ kind, prepared, controller, context, renderer }: Pr
             configProfile={customizer.configProfile}
             configError={customizer.configError}
             onSelectProfile={customizer.selectProfile}
+            catalogs={customizer.catalogs}
+            presetChoice={customizer.presetChoice}
+            onSelectCatalog={customizer.selectCatalog}
+            onSelectPreset={customizer.selectPreset}
             onChange={customizer.change}
             onReset={customizer.reset}
             onResetAll={customizer.resetAll}

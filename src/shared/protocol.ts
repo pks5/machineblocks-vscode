@@ -3,7 +3,7 @@ import type {
   Diagnostic as ScadDiagnostic,
 } from "@machineblocks/scad-renderer";
 import type { BindingPlan } from "@machineblocks/render-target/customizer";
-import type { CustomizerModel } from "./customizer";
+import type { CustomizerModel, PresetCatalog } from "./customizer";
 
 export const MODEL_RENDERER_ID = "machineblocks.model";
 export const PRESETS_RENDERER_ID = "machineblocks.presets";
@@ -17,6 +17,7 @@ export interface PreparedModel extends CollectedScad {
   blockName: string;
   geometryRenderer: string;
   customizer?: CustomizerModel;
+  presetCatalogs?: PresetCatalog[];
   bindingPlan?: BindingPlan;
 }
 

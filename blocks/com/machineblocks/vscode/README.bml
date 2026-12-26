@@ -25,7 +25,8 @@
     - `Customizer` — editable list of the previewed Block's properties; values change rendering
       and downloads only.
     - `type.PreparedModel`, `type.PreparedPresets` — what the host providers hand to the webview.
-    - `type.CustomizerModel`, `type.CustomizerField` — the customizer input in `PreparedModel`.
+    - `type.CustomizerModel`, `type.CustomizerField`, `type.PresetCatalog` — the customizer
+      input in `PreparedModel`.
     - `OpenScadRuntime` — the shipped OpenSCAD WebAssembly runtime and its GPL obligations.
     - `LibraryAssets` — the MachineBlocks library files the previews supply to OpenSCAD.
     - `PlatformGaps` — what the add-on needs from other packages and does not work around.

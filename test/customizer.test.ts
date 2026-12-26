@@ -5,9 +5,11 @@ import { customizerField, customizerModel } from "../src/preview/customizerModel
 import type { CustomizerField, TypeDescription } from "../src/shared/customizer";
 import { accepts, alternativeIndex, defaultValue, editorFor, typeLabel, type Editor } from "../src/webview/customizer/editors";
 import {
+  applyPreset,
   editedValues,
   fieldEffect,
   isEditable,
+  keptPresetChoice,
   profileChoice,
   retainValues,
   storedFor,
@@ -304,6 +306,48 @@ const brickPlan: BindingPlan = {
   ],
   variables: [{ name: "studs", value: true, source: "native" }],
 };
+
+describe("block presets", () => {
+  const size = field({ name: "size", typeFqn: "acme.SizeXYZ", value: { x: 2, y: 4, z: 3 } });
+  const color = field({ name: "baseColor", typeFqn: `${T}.Color`, value: "#EAC645" });
+  const height = field({ name: "height", typeFqn: `${T}.Decimal`, expression: "size.z * 3" });
+  const locked = field({ name: "locked", typeFqn: `${T}.Boolean`, readOnly: true });
+  const fields = [size, color, height, locked];
+
+  it("overwrites only the properties the preset sets and lists what it skips", () => {
+    const edited = { baseColor: { typeKey: typeKey(color), value: "#000000" }, size: { typeKey: typeKey(size), value: 1 } };
+    const applied = applyPreset(edited, fields, {
+      id: "red",
+      name: "Brick 2x4 Red",
+      values: { baseColor: "#D65745", height: 9, locked: true, secret: 1 },
+      unresolved: [{ property: "offset", reason: "expression" }],
+    });
+    expect(applied.values).toEqual({
+      baseColor: { typeKey: typeKey(color), value: "#D65745" },
+      size: { typeKey: typeKey(size), value: 1 },
+    });
+    expect(applied.skipped).toEqual([
+      { property: "height", reason: "derived from an expression" },
+      { property: "locked", reason: "read-only" },
+      { property: "secret", reason: "not a public property of the Block" },
+      { property: "offset", reason: "expression" },
+    ]);
+    expect(edited.baseColor.value).toBe("#000000");
+    expect(applyPreset({}, fields, { id: "s", values: { size: { x: 1, y: 1, z: 3 } } })).toEqual({
+      values: { size: { typeKey: typeKey(size), value: { x: 1, y: 1, z: 3 } } },
+      skipped: [],
+    });
+  });
+
+  it("keeps the preset choice only while the catalogs list it", () => {
+    const catalogs = [{ fqn: "a.P", uri: "file:///P.bml", presets: [{ id: "x", values: {} }] }];
+    const choice = { catalogFqn: "a.P", presetId: "x", skipped: [] };
+    expect(keptPresetChoice(catalogs, choice)).toBe(choice);
+    expect(keptPresetChoice(catalogs, { catalogFqn: "a.P", presetId: "gone" })).toEqual({ catalogFqn: "a.P" });
+    expect(keptPresetChoice([], choice)).toEqual({});
+    expect(keptPresetChoice(catalogs, {})).toEqual({});
+  });
+});
 
 describe("fieldEffect and encoding", () => {
   it("marks properties the renderer does not apply", () => {

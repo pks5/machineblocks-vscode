@@ -1,0 +1,90 @@
+<vtype:PresetCatalog xmlns="http://blockml.org/bml"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:mbcore="com.machineblocks.bml.core"
+  xmlns:lsp="org.blockml.bml.lsp"
+  xmlns:fwcap="org.blockml.bml.framework.capability"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    type:StructType
+  </baseType>
+  <is>
+    A preset catalog of the previewed Block with its resolved presets
+  </is>
+  <documentation>
+    <![CDATA[
+    Part of vtype:PreparedModel. One concrete `BlockPresets(T)` catalog whose target T is
+    exactly the previewed Block, found in the project and the installed BlockML packages with
+    `findTypes` of the BlockML extension (baseType `com.machineblocks.bml.core.BlockPresets`,
+    typeArgument the Block's FQN).
+
+    `presets` are the entries of the catalog's `presets` aggregation, merged by the language
+    server (`getBlockModel` with `includeResolvedPresets`): basePresets in order, later base
+    wins, the entry's own literals win last. Values are BML values in authored JSON form, the
+    form the customizer edits. Values that do not resolve to a literal, for example
+    expressions, are listed in `unresolved` and not in `values`.
+    ]]>
+  </documentation>
+  <references>
+    <see type="mbcore:BlockPresets" relation="Requires">
+      Catalog type and preset merge semantics.
+    </see>
+    <see type="lsp:FindTypesHit" relation="SeeAlso">
+      How catalogs are found.
+    </see>
+    <see type="fwcap:ResolvePresets" relation="SeeAlso">
+      How preset values are merged.
+    </see>
+  </references>
+  <properties>
+    <fqn type="type:Text">
+      <documentation>
+        FQN of the catalog.
+      </documentation>
+    </fqn>
+    <uri type="type:Text">
+      <documentation>
+        URI of the catalog's BML file, as returned by findTypes.
+      </documentation>
+    </uri>
+    <presets type="vtype:PresetCatalog.Preset[]">
+      <documentation>
+        Resolved presets in declaration order.
+      </documentation>
+    </presets>
+  </properties>
+  <subBlocks>
+    <Preset>
+      <baseType>
+        type:StructType
+      </baseType>
+      <is>
+        One resolved preset of a catalog
+      </is>
+      <properties>
+        <id type="type:Text">
+          <documentation>
+            The bml:id of the preset entry.
+          </documentation>
+        </id>
+        <name type="type:Text">
+          <documentation>
+            The merged name property, when present. (optional)
+          </documentation>
+        </name>
+        <values type="type:Text">
+          <documentation>
+            Property name to BML value in authored JSON form.
+            TS type: Record of property name to unknown.
+          </documentation>
+        </values>
+        <unresolved type="type:Text[]">
+          <documentation>
+            Properties without a literal value, with the reason, for example an expression.
+            TS type: Array of { property, reason }. (optional)
+          </documentation>
+        </unresolved>
+      </properties>
+    </Preset>
+  </subBlocks>
+</vtype:PresetCatalog>

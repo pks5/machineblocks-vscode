@@ -288,6 +288,23 @@ describe("ModelPreviewProvider.prepare", () => {
       typesAvailable: true,
     });
     expect(prepared.bindingPlan).toEqual(plan);
+    expect(prepared.presetCatalogs).toEqual([]);
+  });
+
+  it("adds the preset catalogs of the block and none when the search fails", async () => {
+    const { services } = setup();
+    const catalog = { fqn: "com.acme.examples.BrickPresets", uri: `file://${PRESETS_BML}`, presets: [] };
+    const presetCatalogs = vi.fn(async () => [catalog]);
+    const prepared = await new ModelPreviewProvider({ ...services, presetCatalogs }).prepare(blockModel(BRICK_BML));
+    expect(presetCatalogs).toHaveBeenCalledWith("com.acme.examples.Brick");
+    expect(prepared.presetCatalogs).toEqual([catalog]);
+    const failing = await new ModelPreviewProvider({
+      ...services,
+      presetCatalogs: async () => {
+        throw new Error("no server");
+      },
+    }).prepare(blockModel(BRICK_BML));
+    expect(failing.presetCatalogs).toEqual([]);
   });
 
   it("falls back to the given model when the typed model is missing or fails", async () => {

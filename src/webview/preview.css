@@ -55,15 +55,21 @@
   border-bottom: 1px solid var(--vscode-panel-border);
 }
 
-.mb-config-row {
+.mb-config {
   display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.mb-config-row {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
   align-items: center;
   gap: 8px;
 }
 
-.mb-customizer .mb-config-row select {
-  flex: 1;
-  width: auto;
+.mb-config .mb-customizer-note {
+  padding: 0;
 }
 
 .mb-customizer-title {

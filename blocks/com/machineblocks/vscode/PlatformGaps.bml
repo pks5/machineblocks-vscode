@@ -26,9 +26,11 @@
       `contribution.*`.
     - The `BlockModel` passed to `prepare` carries no type descriptions. The customizer
       (vscode:Customizer) requests the model once more with
-      `getBlockModel(uri, { includeTypeDescriptions: true })`, which the released extension
-      does not offer yet (the option exists only in the unreleased working copy, based on
-      `@blockml/lsp` 0.9.25). With an older extension the customizer edits every value as JSON.
+      `getBlockModel(uri, { includeTypeDescriptions: true })` (extension 1.0.2 or newer). With
+      an older extension the customizer edits every value as JSON.
+    - Preset catalogs need `findTypes` and `getBlockModel(uri, { includeResolvedPresets })`
+      (extension 1.0.4, `@blockml/lsp` 0.9.26). Each preview refresh runs one type search and
+      one model request per catalog. With an older extension no catalogs are offered.
 
     ## @machineblocks/render-target
 

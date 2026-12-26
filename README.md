@@ -22,7 +22,10 @@ BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Blo
   renderer translates the values (for OpenSCAD: `-D` overrides, no preset file). Properties the
   current renderer does not apply are marked **no effect**; expression values are read-only.
   Above the list, **Config profile** selects a profile of the ConfigSet the compile used (for
-  example fine or standard printer settings).
+  example fine or standard printer settings). **Block presets** lists the preset catalogs
+  (`BlockPresets`) of the Block found in the project and installed packages; choosing a
+  **Preset** writes its values into the customizer once. Presets are read-only, and the choice
+  is not saved.
 - **Download STL** / **Download 3MF** in the preview's title bar save the rendered model (for
   presets: the selected parameter set; for the customizer: the edited values). The file name is
   the Block name, plus the preset name.

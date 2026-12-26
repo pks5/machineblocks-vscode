@@ -65,6 +65,13 @@
         machineblocks.model preview sets it (vscode:Customizer).
       </documentation>
     </customizer>
+    <presetCatalogs type="vtype:PresetCatalog[]">
+      <documentation>
+        Preset catalogs whose target is exactly the previewed Block, with resolved presets.
+        Only the machineblocks.model preview sets it; empty when none is found or the
+        BlockML extension cannot search types (vscode:Customizer).
+      </documentation>
+    </presetCatalogs>
     <bindingPlan type="rapi:BindingPlan">
       <documentation>
         Binding plan of the compiled entry file, from the customizer entry of the

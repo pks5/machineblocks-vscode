@@ -1,5 +1,5 @@
 import type { BindingPlan, BindingStatus, PlanConfig } from "@machineblocks/render-target/customizer";
-import type { CustomizerField } from "../../shared/customizer";
+import type { CustomizerField, PresetCatalog, ResolvedPreset } from "../../shared/customizer";
 
 /** An edited value with the type it was edited for. */
 export interface StoredValue {
@@ -53,6 +53,50 @@ export function storedFor(
   fields: readonly CustomizerField[],
 ): StoredValues {
   return stored?.blockFqn === blockFqn ? retainValues(stored.values, fields) : {};
+}
+
+export interface AppliedPreset {
+  values: StoredValues;
+  /** Preset properties that were not written, with the reason. */
+  skipped: { property: string; reason: string }[];
+}
+
+/** Writes the preset's values into the edited values; properties the preset does not set stay. */
+export function applyPreset(
+  stored: StoredValues,
+  fields: readonly CustomizerField[],
+  preset: ResolvedPreset,
+): AppliedPreset {
+  const values = { ...stored };
+  const skipped: AppliedPreset["skipped"] = [];
+  for (const [property, value] of Object.entries(preset.values)) {
+    const field = fields.find((candidate) => candidate.name === property);
+    if (!field) {
+      skipped.push({ property, reason: "not a public property of the Block" });
+    } else if (!isEditable(field)) {
+      skipped.push({ property, reason: field.expression !== undefined ? "derived from an expression" : "read-only" });
+    } else {
+      values[property] = { typeKey: typeKey(field), value };
+    }
+  }
+  skipped.push(...(preset.unresolved ?? []));
+  return { values, skipped };
+}
+
+/** Catalog and preset chosen in the open preview; never stored. */
+export interface PresetChoice {
+  catalogFqn?: string;
+  presetId?: string;
+  skipped?: AppliedPreset["skipped"];
+}
+
+/** The choice while the catalogs still list it; otherwise as much of it as remains. */
+export function keptPresetChoice(catalogs: readonly PresetCatalog[], choice: PresetChoice): PresetChoice {
+  const catalog = catalogs.find((candidate) => candidate.fqn === choice.catalogFqn);
+  if (!catalog) {
+    return {};
+  }
+  return catalog.presets.some((preset) => preset.id === choice.presetId) ? choice : { catalogFqn: catalog.fqn };
 }
 
 /** Property name to value, as encodeDefines takes them. */

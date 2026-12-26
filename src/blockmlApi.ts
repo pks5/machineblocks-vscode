@@ -1,9 +1,11 @@
 // Types of the BlockML extension API (extension id blockml.blockml), apiVersion 1.
-// Copied from blockml-vscode/src/api.ts (1.0.2 with getBlockModel options); that package publishes no typings.
+// Copied from blockml-vscode/src/api.ts (1.0.4 with findTypes and resolved presets); that package publishes no typings.
 // Types only: this file must not contain runtime code.
 import type { CancellationToken, Disposable, Uri } from "vscode";
 import type { BomDocument, MemberDefinition, SourceLocation } from "@blockml/bom";
-import type { TypeDescription } from "@blockml/lsp";
+import type { FindTypesHit, FindTypesParams, ResolvedPreset, TypeDescription } from "@blockml/lsp";
+
+export type { FindTypesHit, FindTypesParams, ResolvedPreset };
 
 export type SupportedApiVersion = 1;
 
@@ -46,12 +48,16 @@ export interface BlockModel {
   typeDescriptions?: Record<string, TypeDescription>;
   unresolvedTypes?: string[];
   typeDescriptionsTruncated?: boolean;
+  /** Merged preset values per aggregation; only with includeResolvedPresets. */
+  resolvedPresets?: Record<string, ResolvedPreset[]>;
   diagnostics: BlockDiagnostic[];
 }
 
 export interface BlockModelOptions {
   /** Also return typeDescriptions (blockModel capability 2). */
   includeTypeDescriptions?: boolean;
+  /** Also return resolvedPresets (blockModel capability 3). */
+  includeResolvedPresets?: boolean;
 }
 
 /** Host side of a preview. */
@@ -77,6 +83,8 @@ export interface BlockmlExtensionApi {
   readonly apiVersion: number;
   getBlockInfo(uri: Uri): Promise<BlockInfo | undefined>;
   getBlockModel(uri: Uri, options?: BlockModelOptions): Promise<BlockModel | undefined>;
+  /** Concrete types whose baseType chain contains baseType (findTypes capability 1). Absent before 1.0.4. */
+  findTypes?(params: FindTypesParams): Promise<FindTypesHit[] | undefined>;
   registerPreviewProvider(rendererId: string, provider: PreviewHostProvider): Disposable;
   /** Refreshes the previews of one BML file, or all previews without an argument. */
   refreshPreviews(uri?: Uri): Promise<void>;

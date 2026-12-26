@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import type { BindingPlan, PlanConfig } from "@machineblocks/render-target/customizer";
-import type { CustomizerField, CustomizerModel } from "../../shared/customizer";
+import type { CustomizerField, CustomizerModel, PresetCatalog } from "../../shared/customizer";
 import { accepts, alternativeIndex, defaultValue, editorFor, type Editor } from "./editors";
-import { fieldEffect, isEditable, type StoredValues } from "./values";
+import { fieldEffect, isEditable, type PresetChoice, type StoredValues } from "./values";
 
 export interface CustomizerProps {
   model: CustomizerModel;
@@ -14,6 +14,11 @@ export interface CustomizerProps {
   configProfile?: string;
   configError?: string;
   onSelectProfile(id: string): void;
+  /** Preset catalogs of the Block; read-only. */
+  catalogs: readonly PresetCatalog[];
+  presetChoice: PresetChoice;
+  onSelectCatalog(fqn: string | undefined): void;
+  onSelectPreset(id: string | undefined): void;
   onChange(field: CustomizerField, value: unknown): void;
   onReset(field: CustomizerField): void;
   onResetAll(): void;
@@ -290,26 +295,84 @@ function FieldRow({ field, editor, plan, stored, error, onChange, onReset }: {
   );
 }
 
-/** Config profile choice of the ConfigSet the compile resolved; above the Block properties. */
-function ConfigProfileChoice({ config, chosen, error, onSelect }: {
-  config: PlanConfig;
-  chosen: string | undefined;
-  error: string | undefined;
+const NONE = "";
+
+function shortName(fqn: string): string {
+  return fqn.slice(fqn.lastIndexOf(".") + 1);
+}
+
+function ChoiceRow({ label, title, value, options, disabled, onSelect }: {
+  label: string;
+  title?: string;
+  value: string;
+  options: { id: string; label: string }[];
+  disabled?: boolean;
   onSelect(id: string): void;
 }) {
   return (
+    <label className="mb-config-row" title={title}>
+      <span className="mb-customizer-title">{label}</span>
+      <select aria-label={label} value={value} disabled={disabled} onChange={(event) => onSelect(event.target.value)}>
+        {options.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Settings above the Block properties: config profile and read-only preset catalogs. */
+function CustomizerSettings({ config, chosenProfile, configError, onSelectProfile, catalogs, presetChoice, onSelectCatalog, onSelectPreset }: {
+  config: PlanConfig | undefined;
+  chosenProfile: string | undefined;
+  configError: string | undefined;
+  onSelectProfile(id: string): void;
+  catalogs: readonly PresetCatalog[];
+  presetChoice: PresetChoice;
+  onSelectCatalog(fqn: string | undefined): void;
+  onSelectPreset(id: string | undefined): void;
+}) {
+  const catalog = catalogs.find((candidate) => candidate.fqn === presetChoice.catalogFqn);
+  return (
     <div className="mb-config">
-      <label className="mb-config-row" title={`Profiles of ${config.configSet}`}>
-        <span className="mb-customizer-title">Config profile</span>
-        <select value={chosen ?? config.defaultProfile} onChange={(event) => onSelect(event.target.value)}>
-          {config.profiles.map((profile) => (
-            <option key={profile.id} value={profile.id}>
-              {profile.name ?? profile.id}
-            </option>
-          ))}
-        </select>
-      </label>
-      {error && <div className="mb-field-error">{error}</div>}
+      {config && (
+        <ChoiceRow
+          label="Config profile"
+          title={`Profiles of ${config.configSet}`}
+          value={chosenProfile ?? config.defaultProfile}
+          options={config.profiles.map((profile) => ({ id: profile.id, label: profile.name ?? profile.id }))}
+          onSelect={onSelectProfile}
+        />
+      )}
+      {configError && <div className="mb-field-error">{configError}</div>}
+      <ChoiceRow
+        label="Block presets"
+        title={catalog?.fqn}
+        value={catalog?.fqn ?? NONE}
+        disabled={catalogs.length === 0}
+        options={[
+          { id: NONE, label: catalogs.length === 0 ? "None found" : "None" },
+          ...catalogs.map((candidate) => ({ id: candidate.fqn, label: shortName(candidate.fqn) })),
+        ]}
+        onSelect={(fqn) => onSelectCatalog(fqn === NONE ? undefined : fqn)}
+      />
+      <ChoiceRow
+        label="Preset"
+        value={presetChoice.presetId ?? NONE}
+        disabled={!catalog}
+        options={[
+          { id: NONE, label: "None" },
+          ...(catalog?.presets ?? []).map((preset) => ({ id: preset.id, label: preset.name ?? preset.id })),
+        ]}
+        onSelect={(id) => onSelectPreset(id === NONE ? undefined : id)}
+      />
+      {presetChoice.skipped && presetChoice.skipped.length > 0 && (
+        <div className="mb-customizer-note">
+          Not applied: {presetChoice.skipped.map((entry) => `${entry.property} (${entry.reason})`).join(", ")}
+        </div>
+      )}
     </div>
   );
 }
@@ -323,6 +386,10 @@ export function Customizer({
   configProfile,
   configError,
   onSelectProfile,
+  catalogs,
+  presetChoice,
+  onSelectCatalog,
+  onSelectPreset,
   onChange,
   onReset,
   onResetAll,
@@ -334,9 +401,16 @@ export function Customizer({
   const edited = Object.keys(values).length;
   return (
     <aside className="mb-customizer" aria-label="Customizer">
-      {plan?.config && (
-        <ConfigProfileChoice config={plan.config} chosen={configProfile} error={configError} onSelect={onSelectProfile} />
-      )}
+      <CustomizerSettings
+        config={plan?.config}
+        chosenProfile={configProfile}
+        configError={configError}
+        onSelectProfile={onSelectProfile}
+        catalogs={catalogs}
+        presetChoice={presetChoice}
+        onSelectCatalog={onSelectCatalog}
+        onSelectPreset={onSelectPreset}
+      />
       <div className="mb-customizer-head">
         <span className="mb-customizer-title">Properties</span>
         {edited > 0 && (

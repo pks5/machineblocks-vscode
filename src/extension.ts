@@ -13,6 +13,7 @@ import { AddonDiagnostics, DIAGNOSTIC_COLLECTION } from "./compile/diagnostics";
 import type { Compiler } from "./compile/types";
 import { WorkerCompiler } from "./compile/workerCompiler";
 import { CompileOnSave } from "./compileOnSave";
+import { findPresetCatalogs } from "./preview/presetCatalogs";
 import { PreviewTracker } from "./preview/previewTracker";
 import { ModelPreviewProvider, PresetsPreviewProvider } from "./preview/providers";
 import { persistCompileOutput } from "./settings";
@@ -58,6 +59,7 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
     tracker,
     diagnostics,
     typedBlockModel: (uri: Uri) => api.getBlockModel(uri, { includeTypeDescriptions: true }),
+    presetCatalogs: (blockFqn: string) => findPresetCatalogs(api, blockFqn),
   };
 
   context.subscriptions.push(

@@ -92,7 +92,11 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="customizerPresets">
           <summary><![CDATA[Save customizer values in presets]]></summary>
-          <description><![CDATA[V1 keeps edited values only in the preview state (vscode:Customizer). Saving them as a preset, and starting the customizer from a preset, needs a preset model for single Blocks first; model it in BML before adding a UI. Values are never written to the Block's BML file.]]></description>
+          <description><![CDATA[V1 keeps edited values only in the preview state (vscode:Customizer) and applies catalog presets read-only. Saving values as a preset in a BlockPresets catalog, editing presets, and remembering the chosen catalog and preset need a model of that workflow first; model it in BML before adding a UI. Values are never written to the Block's BML file.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="customizerPresetState">
+          <summary><![CDATA[Show whether the customizer still matches the chosen preset]]></summary>
+          <description><![CDATA[After a preset is applied, later edits keep the preset shown as chosen. Decide whether the preset dropdown should mark a modified state, and whether presets of base types of the Block (catalogs for a supertype) should be offered as well; V1 offers only catalogs whose target is exactly the Block.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="customizerSections">
           <summary><![CDATA[Add customizer sections beyond the Block properties]]></summary>

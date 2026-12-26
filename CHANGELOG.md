@@ -8,8 +8,12 @@
   are kept in the preview state only, never written to BML.
 - **Config profile** dropdown above the customizer: selects a profile of the ConfigSet the compile
   resolved. The renderer applies the choice (`encodeDefines` option `configProfile`).
-- Dependencies: `@machineblocks/cli` 0.3.8, `@blockml/cli`/`@blockml/parser`/`@blockml/lsp`
-  0.9.25, `@machineblocks/render-target` 0.3.8.
+- **Block presets** and **Preset** dropdowns next to the config profile (read-only): list the
+  `BlockPresets` catalogs of the previewed Block from the project and installed packages, and
+  write the chosen preset's values into the customizer. The choice is not saved. Requires the
+  BlockML extension 1.0.4.
+- Dependencies: `@machineblocks/cli` 0.3.9, `@blockml/cli`/`@blockml/parser`/`@blockml/lsp`
+  0.9.26, `@machineblocks/render-target` 0.3.9.
 - Documented the render-agnostic direction: OpenSCAD is the reference renderer; further renderers
   can follow, including several at once during transition phases.
 - Setting `machineblocks.renderer` selects the geometry renderer (currently only OpenSCAD WASM).

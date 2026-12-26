@@ -16,6 +16,7 @@ import {
 } from "../shared/protocol";
 import type { CollectedScad, ScadReference } from "@machineblocks/scad-renderer";
 import type { BindingPlan } from "@machineblocks/render-target/customizer";
+import type { PresetCatalog } from "../shared/customizer";
 import { customizerModel } from "./customizerModel";
 import { compileFailureMessage } from "./errors";
 import { withLibraryAssets } from "./libraryAssets";
@@ -29,6 +30,8 @@ export interface ProviderServices {
   findRoot?: (filePath: string) => Promise<string | undefined>;
   /** The block model with type descriptions, for the customizer. */
   typedBlockModel?: (uri: Uri) => Promise<BlockModel | undefined>;
+  /** Preset catalogs whose target is exactly the block, for the customizer. */
+  presetCatalogs?: (blockFqn: string) => Promise<PresetCatalog[]>;
 }
 
 function shortName(fqn: string): string {
@@ -183,12 +186,14 @@ export class ModelPreviewProvider extends MachineBlocksProvider {
     this.services.tracker.track(uri, this.rendererId, jobs);
     const scad = await ensureOutput(this.services, jobs[0]!, ".scad", path.basename(filePath));
     const collected = await collectWithImports(this.services, scad, filePath, jobs);
+    const [typed, presetCatalogs] = await Promise.all([this.typedModel(uri, model), this.catalogs(fqn)]);
     const prepared: PreparedModel = {
       ...collected,
       scadPath: scad.path,
       blockName: shortName(fqn),
       geometryRenderer: renderer,
-      customizer: customizerModel(await this.typedModel(uri, model), fqn),
+      customizer: customizerModel(typed, fqn),
+      presetCatalogs,
     };
     const bindingPlan = bindingPlanOf(scad.report, scad.path);
     if (bindingPlan) {
@@ -204,6 +209,15 @@ export class ModelPreviewProvider extends MachineBlocksProvider {
       return typed?.effectiveMembers ? typed : model;
     } catch {
       return model;
+    }
+  }
+
+  /** No catalogs when the BlockML extension cannot search types or the search fails. */
+  private async catalogs(fqn: string): Promise<PresetCatalog[]> {
+    try {
+      return (await this.services.presetCatalogs?.(fqn)) ?? [];
+    } catch {
+      return [];
     }
   }
 }
