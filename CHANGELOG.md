@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Documented the render-agnostic direction: OpenSCAD is the reference renderer; further renderers
+  can follow, including several at once during transition phases.
+- Setting `machineblocks.renderer` selects the geometry renderer (currently only OpenSCAD WASM).
+- Setting `machineblocks.persistCompileOutput` writes the compile to the filesystem or keeps it in
+  memory only. The preview is always built from the in-memory compile.
+
 ## 0.1.0
 
 - Preview renderer **MachineBlocks 3D** (`machineblocks.model`) for MachineBlocks Blocks and Sets,

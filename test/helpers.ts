@@ -12,15 +12,20 @@ export function report(overrides: Partial<CompileReport> = {}): CompileReport {
     target: "machineblocks-v3-scad",
     rootDir: ROOT,
     outDir: `${ROOT}/scad`,
-    written: true,
+    written: false,
     diagnostics: [],
     files: [],
     ...overrides,
   };
 }
 
-export function output(absolutePath: string) {
-  return { path: absolutePath.slice(`${ROOT}/scad/`.length), absolutePath, rootFile: false };
+export function output(absolutePath: string, content?: string) {
+  return {
+    path: absolutePath.slice(`${ROOT}/scad/`.length),
+    absolutePath,
+    rootFile: false,
+    ...(content !== undefined ? { content } : {}),
+  };
 }
 
 export function error(message: string, file: string, origin: "target" | "cli" | "validate" | "bootstrap" = "target", line = 3) {

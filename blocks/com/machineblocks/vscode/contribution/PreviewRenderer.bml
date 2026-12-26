@@ -21,6 +21,8 @@
 
     rendererId is also the id under which the add-on registers its host provider
     (registerPreviewProvider) and its webview renderer (blockml.preview.registerRenderer).
+    This is a BlockML preview slot, not a geometry engine; geometry engines are
+    GeometryRenderer of this library.
   </documentation>
   <properties>
     <rendererId type="type:Text">

@@ -78,6 +78,18 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
           <summary><![CDATA[Ship fonts so that text() renders]]></summary>
           <description><![CDATA[No fonts are shipped, so OpenSCAD `text()` does not render. Choose fonts with a license compatible with distribution, pass them with a `fonts.conf` as `baseFiles` of the renderer (renderer hosting requirements), and document them in vscode:OpenScadRuntime.]]></description>
         </core:Todos.Todo>
+        <core:Todos.Todo bml:id="concurrentGeometryRenderers">
+          <summary><![CDATA[Allow several geometry renderers at once during transition phases]]></summary>
+          <description><![CDATA[vscode:RenderAgnostic requires that several geometry renderers can run at the same time, especially while a new engine is compared with the OpenSCAD reference. `machineblocks.renderer` currently selects one engine. Change the setting to a set of renderer ids, run the selected engines on the same in-memory compile, and show or export each result. Keep OpenSCAD WASM as the reference result.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="additionalGeometryRenderers">
+          <summary><![CDATA[Add geometry renderers besides OpenSCAD WASM]]></summary>
+          <description><![CDATA[Only `openscad-wasm` is available. Register further vscode:GeometryRenderer engines (for example a native OpenSCAD process) when their packages exist, extend the `machineblocks.renderer` enum, and teach the webview to start the selected engine. Do not invent an engine the model does not name.]]></description>
+        </core:Todos.Todo>
+        <core:Todos.Todo bml:id="rendererCompileTargets">
+          <summary><![CDATA[Compile for the selected renderer instead of always producing OpenSCAD]]></summary>
+          <description><![CDATA[The add-on always compiles with target `machineblocks-v3-scad`, because the only geometry renderer consumes SCAD. When a renderer consumes another MachineBlocks render target, compile for that target (`GeometryRenderer.compileTarget`) and collect that output for the preview. Until then OpenSCAD remains the compile target of every preview.]]></description>
+        </core:Todos.Todo>
         <core:Todos.Todo bml:id="followUpPlatformGaps">
           <summary><![CDATA[Simplify the add-on when the platform gaps are closed]]></summary>
           <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode passes a preview handle to prepare and reports disposal, replace the attach/detach tracking in PreviewTracker. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When scad-react exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, replace the per-definition compiles in prepare. When `@machineblocks/core` declares its runtime assets or the renderer can tolerate missing imports, revisit vscode:LibraryAssets.]]></description>

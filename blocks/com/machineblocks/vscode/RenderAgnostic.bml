@@ -1,0 +1,72 @@
+<vscode:RenderAgnostic xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:doc="org.blockml.bml.documentation"
+  xmlns:scad="com.machineblocks.bml.documentation.scad">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    The render-agnostic direction of the MachineBlocks VS Code add-on
+  </is>
+  <summary>
+    OpenSCAD is the reference geometry renderer. The add-on is meant to stay independent of any
+    one renderer so that further renderers can be added and, in transition phases, used together.
+  </summary>
+  <documentation>
+    <![CDATA[
+    MachineBlocks VS Code is perspectively render-agnostic. The BML model and its MBOM stay the
+    source of truth. A geometry renderer is a replaceable engine that turns compiled output into
+    a preview mesh and optional exports. OpenSCAD is the reference renderer: its result is the
+    baseline against which other renderers are compared. See scad:ScadRenderTarget and
+    doc:RendererFreedom.
+
+    ## What is independent of OpenSCAD
+
+    - Preview contributions (`machineblocks.model`, `machineblocks.presets`) name the BlockML
+      preview slots, not a geometry engine.
+    - vscode:CompileOutput keeps the compile result in memory. The preview is always built from
+      that memory content, whether or not the compile is also written to the filesystem.
+    - vscode:GeometryRenderer is the vocabulary of selectable engines. The setting
+      `machineblocks.renderer` chooses among them.
+
+    ## Current state
+
+    Only one geometry renderer is shipped: `openscad-wasm`
+    (`com.machineblocks.scad.renderer.wasm.OpenScadWasmRenderer`), which consumes the
+    MachineBlocks V3 OpenSCAD compile (`machineblocks-v3-scad`). The setting still exists so
+    that a later renderer can be selected without changing the preview contributions.
+
+    ## Intended later state
+
+    - Further geometry renderers can be registered next to OpenSCAD WASM.
+    - During transition phases several renderers may run at the same time, for example to
+      compare a new engine with the OpenSCAD reference.
+    - A renderer may consume a compile target other than OpenSCAD. The add-on then compiles for
+      the selected renderer instead of always producing `.scad`.
+
+    Those later capabilities are not implemented yet; vscode:TODOS names the open work.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:GeometryRenderer" relation="Requires">
+      Selectable geometry engines.
+    </see>
+    <see type="vscode:CompileOutput" relation="Requires">
+      In-memory compile result the preview renders.
+    </see>
+    <see type="vscode:OpenScadRuntime" relation="SeeAlso">
+      The shipped OpenSCAD WebAssembly runtime of the reference renderer.
+    </see>
+    <see type="scad:ScadRenderTarget" relation="SeeAlso">
+      OpenSCAD as the reference MachineBlocks render target.
+    </see>
+    <see type="doc:RendererFreedom" relation="SeeAlso">
+      BlockML render targets are free in what they produce.
+    </see>
+    <see type="vscode:TODOS" relation="SeeAlso">
+      Open work toward additional and concurrent renderers.
+    </see>
+  </references>
+</vscode:RenderAgnostic>

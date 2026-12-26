@@ -144,6 +144,7 @@ export const files = new Map<string, Uint8Array>();
 
 const configuration = new Map<string, unknown>();
 const documentSaved = new EventEmitter<MockTextDocument>();
+const configurationChanged = new EventEmitter<{ affectsConfiguration(section: string): boolean }>();
 
 export const workspace = {
   getConfiguration: (section: string) => ({
@@ -153,6 +154,7 @@ export const workspace = {
     },
   }),
   onDidSaveTextDocument: documentSaved.event,
+  onDidChangeConfiguration: configurationChanged.event,
   fs: {
     readFile: vi.fn(async (uri: Uri) => {
       const content = files.get(uri.fsPath);
@@ -161,6 +163,10 @@ export const workspace = {
       }
       return content;
     }),
+    writeFile: vi.fn(async (uri: Uri, content: Uint8Array) => {
+      files.set(uri.fsPath, content.constructor === Uint8Array ? content : new Uint8Array(content));
+    }),
+    createDirectory: vi.fn(async () => undefined),
     stat: vi.fn(async (uri: Uri) => {
       if (!files.has(uri.fsPath)) {
         throw FileSystemError.FileNotFound(uri);
@@ -218,6 +224,11 @@ export const mock = {
   },
   save(document: MockTextDocument): void {
     documentSaved.fire(document);
+  },
+  changeConfiguration(section: string): void {
+    configurationChanged.fire({
+      affectsConfiguration: (candidate: string) => candidate === section || section.startsWith(`${candidate}.`),
+    });
   },
   reset(): void {
     configuration.clear();

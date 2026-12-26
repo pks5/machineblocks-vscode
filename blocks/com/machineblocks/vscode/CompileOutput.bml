@@ -1,0 +1,64 @@
+<vscode:CompileOutput xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:vtype="com.machineblocks.vscode.type"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Where the add-on keeps compiled MachineBlocks output
+  </is>
+  <isnot>
+    The BML source, or a cache of the rendered mesh
+  </isnot>
+  <documentation>
+    <![CDATA[
+    Compiling a Block, Set or BlockPresets catalog produces a compile result (today `.scad`,
+    `.scad.map` and preset `.json`). That result is always held in the extension host memory.
+    The preview is built from this memory content: `prepare` collects the files the renderer
+    needs from the in-memory compile, then from the project libraries on disk.
+
+    The setting `settingKey` (`machineblocks.persistCompileOutput`) decides whether the same
+    compile result is also written to the project's output directory:
+
+    - `true` (default): after a successful in-memory compile the add-on writes the files, as
+      compile-on-save did before this setting existed.
+    - `false`: nothing is written. Existing files in the output directory are ignored by the
+      preview, so a stale `.scad` cannot replace the in-memory compile.
+
+    `@machineblocks/cli` `compile` is called with `write: false`, which returns file contents
+    in the `CompileReport`. Persisting is a separate write of those contents. Compile-on-save
+    and preview `prepare` both follow this rule.
+
+    Library files and assets that are not compile output (for example `@machineblocks/core`)
+    are still read from the filesystem.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:CompileOnSave" relation="SeeAlso">
+      When a save compiles.
+    </see>
+    <see type="vtype:PreparedModel" relation="SeeAlso">
+      Preview payload built from the in-memory compile.
+    </see>
+    <see type="vscode:RenderAgnostic" relation="SeeAlso">
+      Why the preview does not depend on files of one render target.
+    </see>
+  </references>
+  <properties>
+    <settingKey type="type:Text">
+      <value>machineblocks.persistCompileOutput</value>
+      <documentation>
+        Boolean setting that writes the in-memory compile result to the filesystem.
+      </documentation>
+    </settingKey>
+    <cliWrite type="type:Boolean">
+      <value>false</value>
+      <documentation>
+        Value of compile `write`. Always false so the report carries file contents.
+      </documentation>
+    </cliWrite>
+  </properties>
+</vscode:CompileOutput>

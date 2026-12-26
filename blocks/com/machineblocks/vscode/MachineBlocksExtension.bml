@@ -26,22 +26,34 @@
     - two preview renderers sharing one webview bundle (`./media/preview.js`), which calls
       `blockml.preview.registerRenderer` for both ids, and one host provider per renderer;
     - compiling on save (vscode:CompileOnSave) with its setting;
-    - the OpenSCAD runtime (vscode:OpenScadRuntime) for the webview.
+    - the persist setting of vscode:CompileOutput;
+    - the geometry renderer setting and the catalog of vscode:GeometryRenderer engines;
+    - the OpenSCAD runtime (vscode:OpenScadRuntime) of the reference renderer.
 
-    `machineblocks.model` previews Blocks and Sets as a rotatable 3D model of their precompiled
-    `.scad` file. `machineblocks.presets` previews `BlockPresets(T)` catalogs: it renders T with
+    The add-on is perspectively render-agnostic (vscode:RenderAgnostic). OpenSCAD is the
+    reference geometry renderer. Today only `openscad-wasm` is available.
+
+    `machineblocks.model` previews Blocks and Sets as a rotatable 3D model of their compiled
+    output. `machineblocks.presets` previews `BlockPresets(T)` catalogs: it renders T with
     the compiled preset file and lets the user pick a parameter set. ConfigSets have no renderer
     of their own; the generic Block Overview of the BlockML extension applies.
 
-    The host provider payloads are vtype:PreparedModel and vtype:PreparedPresets.
+    The host provider payloads are vtype:PreparedModel and vtype:PreparedPresets. The preview
+    is always built from the in-memory compile result.
     ]]>
   </documentation>
   <references>
     <see type="vscode:CompileOnSave" relation="Requires">
       Compiled output the previews render.
     </see>
+    <see type="vscode:CompileOutput" relation="Requires">
+      In-memory compile result, optionally persisted.
+    </see>
+    <see type="vscode:RenderAgnostic" relation="SeeAlso">
+      OpenSCAD as reference renderer; further renderers later.
+    </see>
     <see type="vscode:OpenScadRuntime" relation="Requires">
-      Runtime used by the webview renderer.
+      Runtime used by the reference webview renderer.
     </see>
   </references>
   <properties>
@@ -64,7 +76,7 @@
       </documentation>
     </displayName>
     <description type="type:Text">
-      <value>MachineBlocks add-on for BlockML: compiles Blocks to OpenSCAD on save and previews them in 3D with STL and 3MF export.</value>
+      <value>MachineBlocks add-on for BlockML: compiles Blocks for the selected renderer and previews them in 3D with STL and 3MF export. OpenSCAD is the reference renderer.</value>
       <documentation>
         Marketplace description.
       </documentation>
@@ -127,13 +139,45 @@
           <key>machineblocks.compileOnSave</key>
           <valueKind>boolean</valueKind>
           <defaultValue>true</defaultValue>
-          <description>Compile MachineBlocks BML files to OpenSCAD (.scad) and preset (.json) files when they are saved.</description>
+          <description>Compile MachineBlocks BML files when they are saved. The compile result is kept in memory; machineblocks.persistCompileOutput decides whether it is also written to the filesystem.</description>
+        </contrib:Setting>
+        <contrib:Setting bml:id="renderer">
+          <key>machineblocks.renderer</key>
+          <valueKind>string</valueKind>
+          <defaultValue>"openscad-wasm"</defaultValue>
+          <description>Geometry renderer used for the 3D preview. OpenSCAD WASM is the reference renderer. Further renderers can be added later; transition phases may run several at once.</description>
+          <enumValues>
+            <type:TextEntity value="openscad-wasm" />
+          </enumValues>
+          <enumDescriptions>
+            <type:TextEntity value="OpenSCAD WASM (reference renderer)" />
+          </enumDescriptions>
+        </contrib:Setting>
+        <contrib:Setting bml:id="persistCompileOutput">
+          <key>machineblocks.persistCompileOutput</key>
+          <valueKind>boolean</valueKind>
+          <defaultValue>true</defaultValue>
+          <description>Write compiled output (for example .scad and preset .json) to the filesystem. When off, the compile stays in memory only. The preview is always built from the in-memory compile.</description>
         </contrib:Setting>
       </composition>
       <documentation>
         contributes.configuration.properties.
       </documentation>
     </settings>
+    <geometryRenderers type="vscode:GeometryRenderer[]">
+      <composition>
+        <vscode:GeometryRenderer bml:id="openScadWasm">
+          <rendererId>openscad-wasm</rendererId>
+          <displayName>OpenSCAD WASM</displayName>
+          <compileTarget>machineblocks-v3-scad</compileTarget>
+          <reference>true</reference>
+          <available>true</available>
+        </vscode:GeometryRenderer>
+      </composition>
+      <documentation>
+        Geometry engines the renderer setting can select. Only available engines are offered.
+      </documentation>
+    </geometryRenderers>
     <renderers type="contrib:PreviewRenderer[]">
       <composition>
         <contrib:PreviewRenderer bml:id="modelRenderer">

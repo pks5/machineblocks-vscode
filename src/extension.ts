@@ -3,6 +3,7 @@ import {
   extensions,
   languages,
   window,
+  workspace,
   type ExtensionContext,
 } from "vscode";
 import type { BlockmlExtensionApi, SupportedApiVersion } from "./blockmlApi";
@@ -13,6 +14,7 @@ import { WorkerCompiler } from "./compile/workerCompiler";
 import { CompileOnSave } from "./compileOnSave";
 import { PreviewTracker } from "./preview/previewTracker";
 import { ModelPreviewProvider, PresetsPreviewProvider } from "./preview/providers";
+import { persistCompileOutput } from "./settings";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "./shared/protocol";
 
 export const BLOCKML_EXTENSION_ID = "blockml.blockml";
@@ -63,6 +65,20 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
     new CompileOnSave(api, compiler, tracker),
     api.registerPreviewProvider(MODEL_RENDERER_ID, new ModelPreviewProvider(services)),
     api.registerPreviewProvider(PRESETS_RENDERER_ID, new PresetsPreviewProvider(services)),
+    workspace.onDidChangeConfiguration((event) => {
+      if (
+        !event.affectsConfiguration("machineblocks.renderer") &&
+        !event.affectsConfiguration("machineblocks.persistCompileOutput")
+      ) {
+        return;
+      }
+      void (async () => {
+        if (event.affectsConfiguration("machineblocks.persistCompileOutput") && persistCompileOutput()) {
+          await compiler.persistMemory();
+        }
+        await api.refreshPreviews();
+      })();
+    }),
   );
 }
 

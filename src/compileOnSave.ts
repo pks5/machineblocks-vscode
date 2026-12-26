@@ -3,8 +3,9 @@ import type { BlockInfo, BlockmlExtensionApi } from "./blockmlApi";
 import { jobKey, type CompileJob, type CompileService } from "./compile/compileService";
 import type { PreviewTracker } from "./preview/previewTracker";
 import { findProjectRoot } from "./project";
+import { COMPILE_ON_SAVE_SETTING, compileOnSaveEnabled } from "./settings";
 
-export const COMPILE_ON_SAVE_SETTING = "machineblocks.compileOnSave";
+export { COMPILE_ON_SAVE_SETTING };
 export const RENDERABLE_BASE_TYPES: readonly string[] = [
   "com.machineblocks.bml.core.Block",
   "com.machineblocks.bml.core.Set",
@@ -15,10 +16,6 @@ export function isRenderable(info: BlockInfo | undefined): boolean {
     info?.status === "ok" &&
     info.baseTypeChain.some((type) => RENDERABLE_BASE_TYPES.includes(type))
   );
-}
-
-function enabled(): boolean {
-  return workspace.getConfiguration("machineblocks").get<boolean>("compileOnSave", true);
 }
 
 /** Compiles renderable BML files on save and refreshes the previews that depend on them. */
@@ -35,7 +32,7 @@ export class CompileOnSave implements Disposable {
   }
 
   async onSave(document: TextDocument): Promise<void> {
-    if (document.languageId !== "bml" || document.uri.scheme !== "file" || !enabled()) {
+    if (document.languageId !== "bml" || document.uri.scheme !== "file" || !compileOnSaveEnabled()) {
       return;
     }
     const info = await this.api.getBlockInfo(document.uri);

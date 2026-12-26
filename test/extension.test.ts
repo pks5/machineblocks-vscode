@@ -59,7 +59,7 @@ describe("activate", () => {
       mock.save(createTextDocument(Uri.file(file)));
       await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalled());
 
-      expect(compiler.calls).toEqual([{ rootDir: root, file, write: true }]);
+      expect(compiler.calls).toEqual([{ rootDir: root, file, write: false }]);
       expect(outputLines.some((line) => line.endsWith(`failed ${file} (1 errors)`))).toBe(true);
       expect(languages.collections[0]!.get(Uri.file(file) as never)!.map((d) => d.message)).toEqual([
         "Bad output path.",
@@ -67,5 +67,20 @@ describe("activate", () => {
     } finally {
       await rm(root, { recursive: true, force: true });
     }
+  });
+
+  it("refreshes previews when the renderer or persist setting changes", async () => {
+    const api = fakeApi();
+    extensions.registry.set("blockml.blockml", { activate: async () => api });
+    const ctx = context();
+    await activate(ctx as never, { createCompiler: () => fakeCompiler() });
+    mock.changeConfiguration("machineblocks.compileOnSave");
+    expect(api.refreshPreviews).not.toHaveBeenCalled();
+    mock.changeConfiguration("machineblocks.renderer");
+    await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalled());
+    mock.setConfiguration("machineblocks.persistCompileOutput", true);
+    mock.changeConfiguration("machineblocks.persistCompileOutput");
+    await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalledTimes(2));
+    ctx.subscriptions.forEach((subscription) => subscription.dispose());
   });
 });

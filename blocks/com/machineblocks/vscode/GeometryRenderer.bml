@@ -1,0 +1,64 @@
+<vscode:GeometryRenderer xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A selectable geometry renderer of the add-on
+  </is>
+  <isnot>
+    A BlockML preview contribution; those are vscode:contribution.PreviewRenderer
+  </isnot>
+  <documentation>
+    <![CDATA[
+    One geometry engine the user can select with `machineblocks.renderer`. Distinct from the
+    BlockML preview renderers (`machineblocks.model`, `machineblocks.presets`), which only
+    decide which preview UI a Block type uses.
+
+    `rendererId` is the setting value. `compileTarget` is the MachineBlocks render target whose
+    output this engine consumes. `reference` marks the baseline engine; today that is OpenSCAD
+    WASM. `available` is true when this add-on version can run the engine.
+
+    The catalog of engines lives on vscode:MachineBlocksExtension. Only available engines appear
+    in the setting enum.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:RenderAgnostic" relation="SeeAlso">
+      Why the add-on treats geometry renderers as replaceable.
+    </see>
+    <see type="vscode:MachineBlocksExtension" relation="SeeAlso">
+      Catalog and the renderer setting.
+    </see>
+  </references>
+  <properties>
+    <rendererId type="type:Text">
+      <documentation>
+        Setting value and stable id of the engine, for example openscad-wasm.
+      </documentation>
+    </rendererId>
+    <displayName type="type:Text">
+      <documentation>
+        Name shown in the Settings UI.
+      </documentation>
+    </displayName>
+    <compileTarget type="type:Text">
+      <documentation>
+        MachineBlocks render target this engine consumes, for example machineblocks-v3-scad.
+      </documentation>
+    </compileTarget>
+    <reference type="type:Boolean">
+      <documentation>
+        True when this engine is the reference renderer.
+      </documentation>
+    </reference>
+    <available type="type:Boolean">
+      <documentation>
+        True when this add-on version can run the engine.
+      </documentation>
+    </available>
+  </properties>
+</vscode:GeometryRenderer>

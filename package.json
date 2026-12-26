@@ -1,7 +1,7 @@
 {
   "name": "machineblocks-vscode",
   "displayName": "MachineBlocks",
-  "description": "MachineBlocks add-on for BlockML: compiles Blocks to OpenSCAD on save and previews them in 3D with STL and 3MF export.",
+  "description": "MachineBlocks add-on for BlockML: compiles Blocks for the selected renderer and previews them in 3D with STL and 3MF export. OpenSCAD is the reference renderer.",
   "version": "0.1.0",
   "publisher": "machineblocks",
   "license": "Apache-2.0",
@@ -31,7 +31,23 @@
         "machineblocks.compileOnSave": {
           "type": "boolean",
           "default": true,
-          "description": "Compile MachineBlocks BML files to OpenSCAD (.scad) and preset (.json) files when they are saved."
+          "description": "Compile MachineBlocks BML files when they are saved. The compile result is kept in memory; machineblocks.persistCompileOutput decides whether it is also written to the filesystem."
+        },
+        "machineblocks.renderer": {
+          "type": "string",
+          "default": "openscad-wasm",
+          "enum": [
+            "openscad-wasm"
+          ],
+          "enumDescriptions": [
+            "OpenSCAD WASM (reference renderer)"
+          ],
+          "description": "Geometry renderer used for the 3D preview. OpenSCAD WASM is the reference renderer. Further renderers can be added later; transition phases may run several at once."
+        },
+        "machineblocks.persistCompileOutput": {
+          "type": "boolean",
+          "default": true,
+          "description": "Write compiled output (for example .scad and preset .json) to the filesystem. When off, the compile stays in memory only. The preview is always built from the in-memory compile."
         }
       }
     },

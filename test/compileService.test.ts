@@ -1,32 +1,67 @@
 import { describe, expect, it } from "vitest";
 import { CompileService, jobKey, outputFile } from "../src/compile/compileService";
+import { writeCompileOutput } from "../src/compile/compileOutput";
+import { files, mock } from "./mocks/vscode";
 import { BLOCKS, OUT, ROOT, fakeCompiler, flush, output, report } from "./helpers";
 
 const brick = { rootDir: ROOT, file: `${BLOCKS}/Brick.bml`, owner: `${BLOCKS}/Brick.bml` };
 const plate = { rootDir: ROOT, file: `${BLOCKS}/Plate.bml`, owner: `${BLOCKS}/Plate.bml` };
 
+describe("writeCompileOutput", () => {
+  it("writes files that carry content and skips the others", async () => {
+    mock.reset();
+    await writeCompileOutput(
+      report({
+        files: [output(`${OUT}/Brick.scad`, "brick();\n"), output(`${OUT}/Brick.scad.map`)],
+      }),
+    );
+    expect(new TextDecoder().decode(files.get(`${OUT}/Brick.scad`))).toBe("brick();\n");
+    expect(files.has(`${OUT}/Brick.scad.map`)).toBe(false);
+  });
+});
+
 describe("CompileService", () => {
-  it("compiles with write: true and remembers the last report", async () => {
-    const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick.scad`)] }));
-    const service = new CompileService(compiler);
+  it("compiles with write: false, remembers the report, and keeps file contents in memory", async () => {
+    const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick.scad`, "brick();\n")] }));
+    const written: string[] = [];
+    const service = new CompileService(compiler, {
+      persistOutput: () => true,
+      writeOutput: async (result) => {
+        written.push(...result.files.map((file) => file.absolutePath));
+      },
+    });
     const outcome = await service.compile(brick);
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: brick.file, write: true }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: brick.file, write: false }]);
     expect(outcome.report.success).toBe(true);
     expect(service.lastReport(brick)).toBe(outcome.report);
     expect(outputFile(service.lastReport(brick), ".scad")).toBe(`${OUT}/Brick.scad`);
+    expect(service.content(`${OUT}/Brick.scad`)).toBe("brick();\n");
+    expect(written).toEqual([`${OUT}/Brick.scad`]);
+  });
+
+  it("keeps the compile in memory only when persist is off", async () => {
+    const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick.scad`, "brick();\n")] }));
+    const writeOutput = async () => {
+      throw new Error("must not write");
+    };
+    const service = new CompileService(compiler, { persistOutput: () => false, writeOutput });
+    await service.compile(brick);
+    expect(service.content(`${OUT}/Brick.scad`)).toBe("brick();\n");
+    expect(service.isCompileOutputPath(`${OUT}/Brick.scad`)).toBe(true);
+    expect(service.isCompileOutputPath(`${ROOT}/blocks/Brick.bml`)).toBe(false);
   });
 
   it("passes selectors through", async () => {
     const compiler = fakeCompiler();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     await service.compile({ rootDir: ROOT, selector: "com.acme.examples.Brick", owner: brick.file });
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, selector: "com.acme.examples.Brick", write: true }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, selector: "com.acme.examples.Brick", write: false }]);
   });
 
   it("never runs two compiles of one project at the same time", async () => {
     const compiler = fakeCompiler();
     compiler.hold();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     const first = service.compile(brick);
     const second = service.compile(plate);
     await flush();
@@ -42,7 +77,7 @@ describe("CompileService", () => {
   it("lets a newer request replace a pending one for the same file", async () => {
     const compiler = fakeCompiler();
     compiler.hold();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     const running = service.compile(plate);
     const older = service.compile(brick);
     const newer = service.compile(brick);
@@ -57,7 +92,7 @@ describe("CompileService", () => {
     let run = 0;
     const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick-${++run}.scad`)] }));
     compiler.hold();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     const seen: string[] = [];
     service.onDidCompile((outcome) => seen.push(outcome.report.files[0]!.absolutePath));
     const outdated = service.compile(brick);
@@ -74,7 +109,7 @@ describe("CompileService", () => {
   it("runs different projects independently", async () => {
     const compiler = fakeCompiler();
     compiler.hold();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     void service.compile(brick);
     void service.compile({ ...plate, rootDir: "/ws/other" });
     await flush();
@@ -86,7 +121,7 @@ describe("CompileService", () => {
     const compiler = fakeCompiler(() => {
       throw new Error("worker died");
     });
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     const { report: failed } = await service.compile(brick);
     expect(failed.success).toBe(false);
     expect(failed.diagnostics[0]).toMatchObject({
@@ -96,13 +131,47 @@ describe("CompileService", () => {
     });
   });
 
+  it("keeps memory when writing persisted files fails", async () => {
+    const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick.scad`, "brick();\n")] }));
+    const service = new CompileService(compiler, {
+      persistOutput: () => true,
+      writeOutput: async () => {
+        throw new Error("disk full");
+      },
+    });
+    await service.compile(brick);
+    expect(service.content(`${OUT}/Brick.scad`)).toBe("brick();\n");
+  });
+
+  it("does nothing when persistMemory has no files", async () => {
+    const writeOutput = async () => {
+      throw new Error("must not write");
+    };
+    const service = new CompileService(fakeCompiler(), { persistOutput: () => false, writeOutput });
+    await service.persistMemory();
+  });
+
+  it("persists the in-memory compile on request", async () => {
+    const compiler = fakeCompiler(() => report({ files: [output(`${OUT}/Brick.scad`, "brick();\n")] }));
+    const written: string[] = [];
+    const service = new CompileService(compiler, {
+      persistOutput: () => false,
+      writeOutput: async (result) => {
+        written.push(...result.files.map((file) => file.content ?? ""));
+      },
+    });
+    await service.compile(brick);
+    await service.persistMemory();
+    expect(written).toEqual(["brick();\n"]);
+  });
+
   it("ignores outputs of failed reports and disposes the compiler", () => {
     expect(outputFile(report({ success: false, files: [output(`${OUT}/Brick.scad`)] }), ".scad")).toBeUndefined();
     expect(outputFile(report({ files: [output(`${OUT}/Brick.scad.map`)] }), ".scad")).toBeUndefined();
     expect(outputFile(undefined, ".scad")).toBeUndefined();
     expect(jobKey({ selector: "a.B" })).toBe("selector:a.B");
     const compiler = fakeCompiler();
-    const service = new CompileService(compiler);
+    const service = new CompileService(compiler, { persistOutput: () => false });
     const listener = service.onDidCompile(() => {});
     listener.dispose();
     service.dispose();

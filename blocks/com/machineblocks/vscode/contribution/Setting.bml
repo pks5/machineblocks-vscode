@@ -11,6 +11,8 @@
   </is>
   <documentation>
     One property under contributes.configuration.properties in the add-on package.json.
+    enumValues and enumDescriptions, when present, become the JSON schema enum of a string
+    setting.
   </documentation>
   <properties>
     <key type="type:Text">
@@ -34,4 +36,16 @@
       </documentation>
     </description>
   </properties>
+  <aggregations>
+    <enumValues type="type:TextEntity[]">
+      <documentation>
+        Allowed values of a string setting, in Settings UI order.
+      </documentation>
+    </enumValues>
+    <enumDescriptions type="type:TextEntity[]">
+      <documentation>
+        Labels of enumValues, in the same order. Empty when the values speak for themselves.
+      </documentation>
+    </enumDescriptions>
+  </aggregations>
 </contrib:Setting>

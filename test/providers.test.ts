@@ -24,13 +24,15 @@ const PRESET_JSON = JSON.stringify({
   parameterSets: { "Brick 1x1": { size: "[1, 1, 3]" }, "Brick 2x2": { size: "[2, 2, 3]" } },
 });
 
+const BRICK_SCAD_SOURCE = "use <../../../../node_modules/@machineblocks/core/lib/block.scad>;\nbrick();\n";
+
 function compiledOutputs(options: CompileOptions) {
   if (options.file === PRESETS_BML) {
     mock.writeFile(BRICK_JSON, PRESET_JSON);
-    return report({ files: [output(BRICK_JSON), output(`${OUT}/BrickPresets.json`)] });
+    return report({ files: [output(BRICK_JSON, PRESET_JSON), output(`${OUT}/BrickPresets.json`, PRESET_JSON)] });
   }
-  mock.writeFile(BRICK_SCAD, "use <../../../../node_modules/@machineblocks/core/lib/block.scad>;\nbrick();\n");
-  return report({ files: [output(BRICK_SCAD), output(`${BRICK_SCAD}.map`)] });
+  mock.writeFile(BRICK_SCAD, BRICK_SCAD_SOURCE);
+  return report({ files: [output(BRICK_SCAD, BRICK_SCAD_SOURCE), output(`${BRICK_SCAD}.map`, "")] });
 }
 
 function setup(result: (options: CompileOptions) => ReturnType<typeof report> = compiledOutputs) {
@@ -59,13 +61,14 @@ describe("ModelPreviewProvider.prepare", () => {
     mock.writeFile(LIB, "module brick() { cube(8); }\n");
   });
 
-  it("compiles once when there is no report and collects the written .scad", async () => {
+  it("compiles once when there is no report and collects the in-memory compile", async () => {
     const { compiler, services, tracker } = setup();
     const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: true }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: false }]);
     expect(prepared).toMatchObject({
       scadPath: BRICK_SCAD,
       blockName: "Brick",
+      geometryRenderer: "openscad-wasm",
       missing: [],
       unresolved: [],
     });
@@ -82,13 +85,32 @@ describe("ModelPreviewProvider.prepare", () => {
     expect(compiler.calls).toHaveLength(1);
   });
 
-  it("compiles again when the reported file is gone", async () => {
+  it("renders from memory even when persisted files are gone", async () => {
     const { compiler, service, services } = setup();
     await service.compile({ rootDir: ROOT, file: BRICK_BML, owner: BRICK_BML });
     mock.reset();
-    mock.writeFile(LIB, "module brick() {}\n");
-    await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
-    expect(compiler.calls).toHaveLength(2);
+    mock.writeFile(LIB, "module brick() { cube(8); }\n");
+    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
+    expect(compiler.calls).toHaveLength(1);
+    expect(prepared.source).toContain("brick();");
+  });
+
+  it("does not read stale output files when persist is off", async () => {
+    mock.setConfiguration("machineblocks.persistCompileOutput", false);
+    mock.writeFile(BRICK_SCAD, "stale();\n");
+    const { compiler, services } = setup();
+    const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: false }]);
+    expect(prepared.source).toContain("brick();");
+    expect(prepared.source).not.toContain("stale();");
+  });
+
+  it("refuses an unknown geometry renderer", async () => {
+    mock.setConfiguration("machineblocks.renderer", "native-openscad");
+    const { services } = setup();
+    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
+      'The geometry renderer "native-openscad" is not available.',
+    );
   });
 
   it("throws a readable message when the compile fails", async () => {
@@ -119,7 +141,14 @@ describe("ModelPreviewProvider.prepare", () => {
   it("throws when the compile writes no .scad file", async () => {
     const { services } = setup(() => report({ files: [] }));
     await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
-      "Compiling Brick.bml wrote no .scad file.",
+      "Compiling Brick.bml produced no .scad file.",
+    );
+  });
+
+  it("throws when the compile produces a .scad path without in-memory content", async () => {
+    const { services } = setup(() => report({ files: [output(BRICK_SCAD)] }));
+    await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
+      "Compiling Brick.bml produced no in-memory .scad content.",
     );
   });
 
@@ -133,10 +162,11 @@ describe("ModelPreviewProvider.prepare", () => {
 
   it("throws when the file limit is exceeded", async () => {
     const { services } = setup((options) => {
-      const result = compiledOutputs(options);
-      mock.writeFile(BRICK_SCAD, Array.from({ length: 1001 }, (_, i) => `use <f${i}.scad>;`).join("\n"));
+      compiledOutputs(options);
+      const source = Array.from({ length: 1001 }, (_, i) => `use <f${i}.scad>;`).join("\n");
+      mock.writeFile(BRICK_SCAD, source);
       for (let i = 0; i < 1001; i++) mock.writeFile(`${OUT}/f${i}.scad`, "");
-      return result;
+      return report({ files: [output(BRICK_SCAD, source)] });
     });
     await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
       /Brick\.scad uses more than 1000 files; collection stopped at f\d+\.scad/,
@@ -152,19 +182,21 @@ describe("ModelPreviewProvider.prepare", () => {
   });
 
   it("compiles generated files the .scad imports from the output directory", async () => {
+    mock.setConfiguration("machineblocks.persistCompileOutput", false);
     const CONFIG = `${ROOT}/scad/com/acme/DefaultConfigSet.scad`;
     const PART = `${OUT}/Stud.scad`;
     const { compiler, services, tracker } = setup((options) => {
       if (options.selector === "com.acme.DefaultConfigSet") {
         mock.writeFile(CONFIG, "function config() = 1;\n");
-        return report({ files: [output(CONFIG)] });
+        return report({ files: [output(CONFIG, "function config() = 1;\n")] });
       }
       if (options.selector === "com.acme.examples.Stud") {
         mock.writeFile(PART, "use <../DefaultConfigSet.scad>;\nmodule stud() {}\n");
-        return report({ files: [output(PART)] });
+        return report({ files: [output(PART, "use <../DefaultConfigSet.scad>;\nmodule stud() {}\n")] });
       }
-      mock.writeFile(BRICK_SCAD, "use <../DefaultConfigSet.scad>;\nuse <Stud.scad>;\nuse <./Stud.scad>;\nbrick();\n");
-      return report({ files: [output(BRICK_SCAD)] });
+      const source = "use <../DefaultConfigSet.scad>;\nuse <Stud.scad>;\nuse <./Stud.scad>;\nbrick();\n";
+      mock.writeFile(BRICK_SCAD, source);
+      return report({ files: [output(BRICK_SCAD, source)] });
     });
     const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML));
     expect(compiler.calls.map((call) => call.file ?? call.selector)).toEqual([
@@ -185,10 +217,10 @@ describe("ModelPreviewProvider.prepare", () => {
     const { compiler, services } = setup((options) => {
       if (options.selector) {
         mock.writeFile(`${OUT}/Other.scad`, "");
-        return report({ files: [output(`${OUT}/Other.scad`)] });
+        return report({ files: [output(`${OUT}/Other.scad`, "")] });
       }
       mock.writeFile(BRICK_SCAD, "use <Gone.scad>;\n");
-      return report({ files: [output(BRICK_SCAD)] });
+      return report({ files: [output(BRICK_SCAD, "use <Gone.scad>;\n")] });
     });
     await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
       "Brick.scad uses files that do not exist: Gone.scad (Brick.scad:1).",
@@ -202,7 +234,7 @@ describe("ModelPreviewProvider.prepare", () => {
         return report({ success: false, diagnostics: [error("MB_CONFIG_SET_MISSING", ROOT)] });
       }
       mock.writeFile(BRICK_SCAD, "use <../DefaultConfigSet.scad>;\n");
-      return report({ files: [output(BRICK_SCAD)] });
+      return report({ files: [output(BRICK_SCAD, "use <../DefaultConfigSet.scad>;\n")] });
     });
     await expect(new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML))).rejects.toThrow(
       "Compiling com.acme.DefaultConfigSet failed: MB_CONFIG_SET_MISSING",
@@ -245,8 +277,8 @@ describe("PresetsPreviewProvider.prepare", () => {
     const { compiler, services, tracker } = setup();
     const prepared = (await new PresetsPreviewProvider(services).prepare(presetsModel())) as PreparedPresets;
     expect(compiler.calls).toEqual([
-      { rootDir: ROOT, selector: "com.acme.examples.Brick", write: true },
-      { rootDir: ROOT, file: PRESETS_BML, write: true },
+      { rootDir: ROOT, selector: "com.acme.examples.Brick", write: false },
+      { rootDir: ROOT, file: PRESETS_BML, write: false },
     ]);
     expect(prepared).toMatchObject({
       scadPath: BRICK_SCAD,
@@ -266,7 +298,7 @@ describe("PresetsPreviewProvider.prepare", () => {
     const { services } = setup((options) => {
       if (options.file === PRESETS_BML) {
         mock.writeFile(`${OUT}/Other.json`, PRESET_JSON);
-        return report({ files: [output(`${OUT}/Other.json`)] });
+        return report({ files: [output(`${OUT}/Other.json`, PRESET_JSON)] });
       }
       return compiledOutputs(options);
     });
@@ -291,19 +323,36 @@ describe("PresetsPreviewProvider.prepare", () => {
     );
   });
 
-  it("fails when the preset file vanished after compiling", async () => {
+  it("reads the preset file from memory when persist is off", async () => {
+    mock.setConfiguration("machineblocks.persistCompileOutput", false);
+    const { services } = setup();
+    const prepared = (await new PresetsPreviewProvider(services).prepare(presetsModel())) as PreparedPresets;
+    expect(prepared.presetFile).toBe(PRESET_JSON);
+  });
+
+  it("fails when the preset file next to T is not in memory", async () => {
     const { services } = setup((options) => {
-      const result = compiledOutputs(options);
       if (options.file === PRESETS_BML) {
-        mock.writeFile(`${OUT}/BrickPresets.json`, "{}");
-        workspace.fs.readFile.mockImplementationOnce(async () => {
-          throw new (await import("./mocks/vscode")).FileSystemError("gone", "FileNotFound");
+        return report({
+          files: [output(`${OUT}/Other.json`, PRESET_JSON), output(BRICK_JSON)],
         });
       }
-      return result;
+      return compiledOutputs(options);
     });
     await expect(new PresetsPreviewProvider(services).prepare(presetsModel())).rejects.toThrow(
-      "The compiled preset file Brick.json does not exist.",
+      "The compiled preset file Brick.json is not in memory.",
+    );
+  });
+
+  it("fails when the compile produces a preset path without in-memory content", async () => {
+    const { services } = setup((options) => {
+      if (options.file === PRESETS_BML) {
+        return report({ files: [output(BRICK_JSON)] });
+      }
+      return compiledOutputs(options);
+    });
+    await expect(new PresetsPreviewProvider(services).prepare(presetsModel())).rejects.toThrow(
+      "Compiling BrickPresets.bml produced no in-memory .json content.",
     );
   });
 });

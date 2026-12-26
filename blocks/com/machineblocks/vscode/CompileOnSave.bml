@@ -14,9 +14,12 @@
   </isnot>
   <documentation>
     <![CDATA[
-    Like `.java` → `.class`: saving a renderable BML file writes its MachineBlocks output, `.scad`
-    for Blocks and Sets and `.json` at the path of T for `BlockPresets(T)`. ConfigSets are not
-    renderable and are not compiled on save; their `.scad` is written when a preview needs it
+    Like `.java` → `.class`: saving a renderable BML file compiles its MachineBlocks output
+    (today `.scad` for Blocks and Sets and `.json` at the path of T for `BlockPresets(T)`).
+    The compile always runs with `write: false` and the result is kept in memory
+    (vscode:CompileOutput). When `machineblocks.persistCompileOutput` is true, the same result
+    is then written to the project's output directory. ConfigSets are not renderable and are
+    not compiled on save; their output is compiled when a preview needs it
     (vtype:PreparedModel), and saving a ConfigSet does not refresh previews.
 
     ## Trigger
@@ -28,15 +31,16 @@
     ## Call
 
     `rootDir` is the nearest directory above the file whose `package.json` declares
-    `blockml.library`. The add-on calls `compile({ rootDir, file, write: true })` of
-    `@machineblocks/cli`.
+    `blockml.library`. The add-on calls `compile({ rootDir, file, write: false })` of
+    `@machineblocks/cli` and stores the returned file contents in memory. Persistence is a
+    separate write of those contents (vscode:CompileOutput).
 
     ## Scheduling
 
     - One compile at a time per project; compiles never run in parallel for the same `rootDir`.
     - Requests queue per file. A newer request for the same file replaces a pending older one;
-      a compile that is already running finishes (it may be writing files), but its result is
-      discarded when a newer request for that file is waiting.
+      a compile that is already running finishes, but its result is discarded when a newer
+      request for that file is waiting.
     - `compile` runs synchronously for about a second per call (measured on mb-test2), longer
       than `blockingThresholdMs`. It therefore runs in a `worker_thread`; the extension host
       only posts the options and receives the `CompileReport`.

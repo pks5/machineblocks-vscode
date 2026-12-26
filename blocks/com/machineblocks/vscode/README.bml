@@ -15,8 +15,11 @@
     menus; it plugs MachineBlocks into the BlockML preview API (version 1).
 
     - `MachineBlocksExtension` — identity and contributions; SSOT for `package.json`.
-    - `CompileOnSave` — compiles saved Blocks and Sets to `.scad`/`.json` with
-      `@machineblocks/cli` and refreshes affected previews.
+    - `RenderAgnostic` — OpenSCAD as reference renderer; further renderers later.
+    - `GeometryRenderer` — selectable geometry engines; today only OpenSCAD WASM.
+    - `CompileOutput` — compile result kept in memory; optional write to the filesystem.
+    - `CompileOnSave` — compiles saved Blocks and Sets with `@machineblocks/cli` and refreshes
+      affected previews.
     - `contribution.PreviewRenderer`, `contribution.PreviewAction`, `contribution.Setting` — the
       manifest vocabulary.
     - `type.PreparedModel`, `type.PreparedPresets` — what the host providers hand to the webview.
@@ -32,6 +35,12 @@
   <references>
     <see type="vscode:MachineBlocksExtension" relation="ReadFirst">
       What the add-on contributes.
+    </see>
+    <see type="vscode:RenderAgnostic" relation="ReadNext">
+      Render-agnostic direction; OpenSCAD is the reference renderer.
+    </see>
+    <see type="vscode:CompileOutput" relation="ReadNext">
+      In-memory compile result the preview renders.
     </see>
     <see type="vscode:CompileOnSave" relation="ReadNext">
       How compiled output is kept current.

@@ -17,9 +17,16 @@
     0.1.0
   </version>
   <documentation>
-    Models the MachineBlocks add-on for the BlockML VS Code extension: its manifest, compiling on
-    save, the preview payloads and the shipped OpenSCAD runtime. It depends on the BlockML core,
-    MachineBlocks core and the scad renderer libraries whose types it previews and uses.
+    <![CDATA[
+    Models the MachineBlocks add-on for the BlockML VS Code extension.
+
+    - Manifest, compiling on save, in-memory compile output
+    - Selectable geometry renderers; OpenSCAD is the reference renderer
+    - Preview payloads and the shipped OpenSCAD runtime
+
+    The add-on is perspectively render-agnostic. It depends on the BlockML core, MachineBlocks
+    core and the scad renderer libraries whose types it previews and uses.
+    ]]>
   </documentation>
   <aggregations>
     <readMe override="true" type="core:ReadMe">

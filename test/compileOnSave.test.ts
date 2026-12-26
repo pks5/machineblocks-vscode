@@ -35,7 +35,7 @@ describe("CompileOnSave", () => {
     const { api, compiler } = setup();
     mock.save(createTextDocument(Uri.file(BRICK)));
     await flush();
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK, write: true }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK, write: false }]);
     expect(api.refreshPreviews).toHaveBeenCalledWith(Uri.file(BRICK));
   });
 

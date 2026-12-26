@@ -5,6 +5,7 @@ import type { PreviewRenderContext, PreviewRenderer } from "../blockmlApi";
 import {
   MODEL_RENDERER_ID,
   PRESETS_RENDERER_ID,
+  OPENSCAD_WASM_RENDERER,
   type PreparedModel,
 } from "../shared/protocol";
 import { PreviewController, receivedFiles } from "./controller";
@@ -15,13 +16,23 @@ import "./preview.css";
 const scriptUrl = (document.currentScript as HTMLScriptElement | null)?.src ?? document.baseURI;
 
 let sharedRenderer: ScadRenderer | undefined;
+let sharedRendererId: string | undefined;
 
-/** One OpenSCAD renderer per page, loading the runtime shipped next to this script. */
-function pageRenderer(): ScadRenderer {
-  sharedRenderer ??= createOpenScadWasmRenderer({
-    scriptUrl: new URL("openscad/openscad.js", scriptUrl).href,
-    wasmUrl: new URL("openscad/openscad.wasm", scriptUrl).href,
-  });
+/** One geometry renderer per page, chosen by the host setting. */
+function pageRenderer(rendererId: string): ScadRenderer {
+  if (rendererId !== OPENSCAD_WASM_RENDERER) {
+    throw new Error(
+      `The geometry renderer "${rendererId}" is not available. OpenSCAD WASM is the reference renderer.`,
+    );
+  }
+  if (!sharedRenderer || sharedRendererId !== rendererId) {
+    sharedRenderer?.dispose();
+    sharedRenderer = createOpenScadWasmRenderer({
+      scriptUrl: new URL("openscad/openscad.js", scriptUrl).href,
+      wasmUrl: new URL("openscad/openscad.wasm", scriptUrl).href,
+    });
+    sharedRendererId = rendererId;
+  }
   return sharedRenderer;
 }
 
@@ -50,7 +61,7 @@ function createRenderer(kind: "model" | "presets"): PreviewRenderer<HTMLElement>
           prepared={{ ...prepared, files: receivedFiles(prepared.files) }}
           controller={controller}
           context={context!}
-          renderer={pageRenderer()}
+          renderer={pageRenderer(prepared.geometryRenderer)}
         />,
       );
     },
@@ -59,6 +70,7 @@ function createRenderer(kind: "model" | "presets"): PreviewRenderer<HTMLElement>
       root?.unmount();
       sharedRenderer?.dispose();
       sharedRenderer = undefined;
+      sharedRendererId = undefined;
     },
   };
 }

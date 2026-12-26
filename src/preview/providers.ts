@@ -6,6 +6,7 @@ import { outputFile } from "../compile/compileService";
 import type { AddonDiagnostics } from "../compile/diagnostics";
 import type { CompileReport } from "../compile/types";
 import { findProjectRoot } from "../project";
+import { isAvailableRenderer, selectedRenderer } from "../settings";
 import {
   MODEL_RENDERER_ID,
   PRESETS_RENDERER_ID,
@@ -17,7 +18,7 @@ import type { CollectedScad, ScadReference } from "@machineblocks/scad-renderer"
 import { compileFailureMessage } from "./errors";
 import { withLibraryAssets } from "./libraryAssets";
 import type { PreviewTracker } from "./previewTracker";
-import { assertRenderable, collectScad, fileExists, readWorkspaceFile } from "./scadFiles";
+import { assertRenderable, collectScad, compileOutputReader } from "./scadFiles";
 
 export interface ProviderServices {
   compiler: CompileService;
@@ -30,7 +31,17 @@ function shortName(fqn: string): string {
   return fqn.slice(fqn.lastIndexOf(".") + 1);
 }
 
-/** Last successful output of a job, compiling once when there is none or the file is gone. */
+function geometryRenderer(): string {
+  const renderer = selectedRenderer();
+  if (!isAvailableRenderer(renderer)) {
+    throw new Error(
+      `The geometry renderer "${renderer}" is not available. OpenSCAD WASM (openscad-wasm) is the reference renderer.`,
+    );
+  }
+  return renderer;
+}
+
+/** Last successful in-memory output of a job, compiling once when memory has none. */
 async function ensureOutput(
   services: ProviderServices,
   job: CompileJob,
@@ -42,7 +53,7 @@ async function ensureOutput(
   if (report && !report.success) {
     throw new Error(compileFailureMessage(subject, report));
   }
-  if (!report || !file || !(await fileExists(file))) {
+  if (!report || !file || services.compiler.content(file) === undefined) {
     report = (await services.compiler.compile(job)).report;
     if (!report.success) {
       throw new Error(compileFailureMessage(subject, report));
@@ -50,7 +61,10 @@ async function ensureOutput(
     file = outputFile(report, extension);
   }
   if (!file) {
-    throw new Error(`Compiling ${subject} wrote no ${extension} file.`);
+    throw new Error(`Compiling ${subject} produced no ${extension} file.`);
+  }
+  if (services.compiler.content(file) === undefined) {
+    throw new Error(`Compiling ${subject} produced no in-memory ${extension} content.`);
   }
   return { path: file, report };
 }
@@ -69,8 +83,8 @@ export function generatedDefinition(reference: ScadReference, outDir: string): s
 }
 
 /**
- * Collects a compiled .scad file. Generated files it imports that are missing under the output
- * directory are compiled by FQN and added to `jobs`, until none is missing.
+ * Collects a compiled entry file from memory. Generated files it imports that are missing under
+ * the output directory are compiled by FQN and added to `jobs`, until none is missing.
  */
 async function collectWithImports(
   services: ProviderServices,
@@ -80,8 +94,9 @@ async function collectWithImports(
 ): Promise<CollectedScad> {
   const attempted = new Set<string>();
   const outDir = scad.report.outDir;
+  const readFile = compileOutputReader(services.compiler);
   for (;;) {
-    const collected = await collectScad(scad.path);
+    const collected = await collectScad(scad.path, readFile);
     const pending = collected.limitExceeded || !outDir
       ? []
       : collected.missing
@@ -97,6 +112,14 @@ async function collectWithImports(
       await ensureOutput(services, job, ".scad", fqn);
     }
   }
+}
+
+function presetText(services: ProviderServices, presetFilePath: string): string {
+  const memory = services.compiler.content(presetFilePath);
+  if (memory === undefined) {
+    throw new Error(`The compiled preset file ${path.basename(presetFilePath)} is not in memory.`);
+  }
+  return memory;
 }
 
 abstract class MachineBlocksProvider implements PreviewHostProvider {
@@ -143,19 +166,20 @@ abstract class MachineBlocksProvider implements PreviewHostProvider {
   }
 }
 
-/** machineblocks.model: the precompiled .scad of a Block or Set. */
+/** machineblocks.model: the in-memory compile of a Block or Set. */
 export class ModelPreviewProvider extends MachineBlocksProvider {
   constructor(services: ProviderServices) {
     super(services, MODEL_RENDERER_ID);
   }
 
   async prepare(model: BlockModel): Promise<PreparedModel> {
+    const renderer = geometryRenderer();
     const { uri, filePath, rootDir, fqn } = await this.context(model);
     const jobs: CompileJob[] = [{ rootDir, file: filePath, owner: filePath }];
     this.services.tracker.track(uri, this.rendererId, jobs);
     const scad = await ensureOutput(this.services, jobs[0]!, ".scad", path.basename(filePath));
     const collected = await collectWithImports(this.services, scad, filePath, jobs);
-    return { ...collected, scadPath: scad.path, blockName: shortName(fqn) };
+    return { ...collected, scadPath: scad.path, blockName: shortName(fqn), geometryRenderer: renderer };
   }
 }
 
@@ -166,6 +190,7 @@ export class PresetsPreviewProvider extends MachineBlocksProvider {
   }
 
   async prepare(model: BlockModel): Promise<PreparedPresets> {
+    const renderer = geometryRenderer();
     const { uri, filePath, rootDir, fqn } = await this.context(model);
     const targetFqn = presetTarget(model);
     if (!targetFqn) {
@@ -181,17 +206,14 @@ export class PresetsPreviewProvider extends MachineBlocksProvider {
     const target = await ensureOutput(this.services, targetJob, ".scad", targetFqn);
     const catalog = await ensureOutput(this.services, catalogJob, ".json", path.basename(filePath));
     const presetFilePath = presetFileOf(catalog.report, target.path) ?? catalog.path;
-    const bytes = await readWorkspaceFile(presetFilePath);
-    if (!bytes) {
-      throw new Error(`The compiled preset file ${path.basename(presetFilePath)} does not exist.`);
-    }
-    const presetFile = new TextDecoder().decode(bytes);
+    const presetFile = presetText(this.services, presetFilePath);
     const parameterSets = parameterSetNames(presetFile, presetFilePath);
     const collected = await collectWithImports(this.services, target, filePath, jobs);
     return {
       ...collected,
       scadPath: target.path,
       blockName: shortName(targetFqn),
+      geometryRenderer: renderer,
       targetFqn,
       presetFile,
       presetFilePath,

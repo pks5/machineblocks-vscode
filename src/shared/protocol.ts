@@ -6,10 +6,14 @@ import type {
 export const MODEL_RENDERER_ID = "machineblocks.model";
 export const PRESETS_RENDERER_ID = "machineblocks.presets";
 
+/** GeometryRenderer.rendererId of the reference engine. Safe to import from the webview. */
+export const OPENSCAD_WASM_RENDERER = "openscad-wasm";
+
 /** com.machineblocks.vscode.type.PreparedModel */
 export interface PreparedModel extends CollectedScad {
   scadPath: string;
   blockName: string;
+  geometryRenderer: string;
 }
 
 /** com.machineblocks.vscode.type.PreparedPresets */

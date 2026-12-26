@@ -16,7 +16,8 @@
   <documentation>
     <![CDATA[
     The official, unmodified OpenSCAD WebAssembly build (web variant), the reference build named
-    by `@machineblocks/scad-renderer-wasm`. The add-on ships `openscad.js` and `openscad.wasm`
+    by `@machineblocks/scad-renderer-wasm`. OpenSCAD is the reference geometry renderer of the
+    add-on (vscode:RenderAgnostic). The add-on ships `openscad.js` and `openscad.wasm`
     byte-for-byte as they are in the archive and passes their URLs to
     `createOpenScadWasmRenderer`. The webview computes the URLs relative to the URL of its own
     script, captured when the script loads.

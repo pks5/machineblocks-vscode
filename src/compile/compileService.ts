@@ -1,4 +1,6 @@
 import * as path from "node:path";
+import { persistCompileOutput } from "../settings";
+import { CompileMemory, writeCompileOutput } from "./compileOutput";
 import type { CompileOptions, CompileReport, Compiler } from "./types";
 
 /** One compile the add-on wants: a BML file, or a selector (FQN) on behalf of a BML file. */
@@ -16,6 +18,11 @@ export interface CompileOutcome {
 }
 
 export type OutcomeListener = (outcome: CompileOutcome) => void;
+
+export interface CompileServiceOptions {
+  persistOutput?: () => boolean;
+  writeOutput?: (report: CompileReport) => Promise<void>;
+}
 
 interface QueuedJob {
   job: CompileJob;
@@ -52,7 +59,7 @@ class ProjectQueue {
 
   constructor(
     private readonly compiler: Compiler,
-    private readonly onOutcome: OutcomeListener,
+    private readonly onOutcome: (outcome: CompileOutcome) => Promise<void>,
   ) {}
 
   enqueue(job: CompileJob): Promise<CompileOutcome> {
@@ -93,7 +100,7 @@ class ProjectQueue {
       newer.waiters.push(...next.waiters);
     } else {
       const outcome = { job: next.job, report };
-      this.onOutcome(outcome);
+      await this.onOutcome(outcome);
       next.waiters.forEach((resolve) => resolve(outcome));
     }
     void this.pump();
@@ -103,18 +110,27 @@ class ProjectQueue {
 function toOptions(job: CompileJob): CompileOptions {
   return {
     rootDir: job.rootDir,
-    write: true,
+    write: false,
     ...(job.file !== undefined ? { file: job.file } : { selector: job.selector }),
   };
 }
 
-/** Schedules compiles per project and remembers the last report of every file and selector. */
+/** Schedules compiles per project and remembers the last report and in-memory output of every job. */
 export class CompileService {
   private readonly queues = new Map<string, ProjectQueue>();
   private readonly reports = new Map<string, CompileReport>();
   private readonly listeners = new Set<OutcomeListener>();
+  private readonly memory = new CompileMemory();
+  private readonly persistOutput: () => boolean;
+  private readonly writeOutput: (report: CompileReport) => Promise<void>;
 
-  constructor(private readonly compiler: Compiler) {}
+  constructor(
+    private readonly compiler: Compiler,
+    options: CompileServiceOptions = {},
+  ) {
+    this.persistOutput = options.persistOutput ?? persistCompileOutput;
+    this.writeOutput = options.writeOutput ?? writeCompileOutput;
+  }
 
   onDidCompile(listener: OutcomeListener): { dispose(): void } {
     this.listeners.add(listener);
@@ -125,8 +141,16 @@ export class CompileService {
     const rootDir = path.resolve(job.rootDir);
     let queue = this.queues.get(rootDir);
     if (!queue) {
-      queue = new ProjectQueue(this.compiler, (outcome) => {
+      queue = new ProjectQueue(this.compiler, async (outcome) => {
         this.reports.set(jobKey(outcome.job), outcome.report);
+        this.memory.remember(outcome.report);
+        if (outcome.report.success && this.persistOutput()) {
+          try {
+            await this.writeOutput(outcome.report);
+          } catch {
+            // The preview still renders from memory when writing the files fails.
+          }
+        }
         this.listeners.forEach((listener) => listener(outcome));
       });
       this.queues.set(rootDir, queue);
@@ -138,12 +162,42 @@ export class CompileService {
     return this.reports.get(jobKey(job));
   }
 
+  /** In-memory content of a compiled file, if the last successful compile produced it. */
+  content(filePath: string): string | undefined {
+    return this.memory.content(filePath);
+  }
+
+  isCompileOutputPath(filePath: string): boolean {
+    return this.memory.isCompileOutputPath(filePath);
+  }
+
+  /** Writes the compile results currently held in memory. */
+  async persistMemory(): Promise<void> {
+    const files = this.memory.entries();
+    if (files.length === 0) {
+      return;
+    }
+    await this.writeOutput({
+      success: true,
+      target: "machineblocks-v3-scad",
+      rootDir: "",
+      written: false,
+      diagnostics: [],
+      files: files.map((file) => ({
+        path: file.absolutePath,
+        absolutePath: file.absolutePath,
+        rootFile: false,
+        content: file.content,
+      })),
+    });
+  }
+
   dispose(): void {
     this.compiler.dispose();
   }
 }
 
-/** Absolute path of the first written output with this extension, for example ".scad". */
+/** Absolute path of the first output with this extension, for example ".scad". */
 export function outputFile(report: CompileReport | undefined, extension: string): string | undefined {
   if (!report?.success) {
     return undefined;

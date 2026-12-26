@@ -1,8 +1,9 @@
 # MachineBlocks for VS Code
 
 Add-on to the [BlockML extension](https://marketplace.visualstudio.com/items?itemName=blockml.blockml)
-for MachineBlocks projects. It compiles Blocks to OpenSCAD when you save them and previews them as
-rotatable 3D models with STL and 3MF export.
+for MachineBlocks projects. It compiles Blocks when you save them and previews them as rotatable 3D
+models with STL and 3MF export. OpenSCAD is the reference renderer; the add-on is meant to stay
+render-agnostic so further renderers can be added later.
 
 The add-on starts no language server and adds no commands or menus of its own: it plugs into the
 BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Block's type.
@@ -11,15 +12,16 @@ BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Blo
 
 | Block type | Preview |
 | --- | --- |
-| Blocks and Sets (`com.machineblocks.bml.core.Block`, `…Set`) | **MachineBlocks 3D**: the compiled `.scad` rendered in 3D |
+| Blocks and Sets (`com.machineblocks.bml.core.Block`, `…Set`) | **MachineBlocks 3D**: the in-memory compile rendered in 3D |
 | `BlockPresets(T)` catalogs | **MachineBlocks Presets**: T rendered with the catalog's preset file; choose a parameter set from the dropdown |
 | `ConfigSet` | The generic Block overview of the BlockML extension |
 
 - **Download STL** / **Download 3MF** in the preview's title bar save the rendered model (for
   presets: the selected parameter set). The file name is the Block name, plus the preset name.
-- **Compile on save**: saving a Block or Set writes its `.scad` (and `.json` for presets) with
-  `@machineblocks/cli` into the project's output directory, then refreshes its preview and the other
-  open MachineBlocks previews, so changes to base Blocks show up. Compiling runs in a worker thread.
+- **Compile on save**: saving a Block or Set compiles it with `@machineblocks/cli` into memory, then
+  refreshes its preview and the other open MachineBlocks previews, so changes to base Blocks show up.
+  Compiling runs in a worker thread. `machineblocks.persistCompileOutput` decides whether the compile
+  is also written to the project's output directory.
 - Compile errors appear in the Problems view (collection `machineblocks`); OpenSCAD errors and
   warnings of the preview are listed in the preview and in the Problems view.
 - The camera and the selected preset survive refreshes of the preview.
@@ -38,9 +40,12 @@ The add-on compiles with its own bundled `@machineblocks/cli`, not with the proj
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `machineblocks.compileOnSave` | `true` | Compile MachineBlocks BML files to OpenSCAD (`.scad`) and preset (`.json`) files when they are saved. |
+| `machineblocks.compileOnSave` | `true` | Compile MachineBlocks BML files when they are saved. The result is kept in memory. |
+| `machineblocks.renderer` | `openscad-wasm` | Geometry renderer for the 3D preview. OpenSCAD WASM is the reference renderer. |
+| `machineblocks.persistCompileOutput` | `true` | Write compiled output (for example `.scad` and preset `.json`) to the filesystem. When off, the compile stays in memory only. |
 
-When the setting is off, a preview still compiles once if no compiled file exists.
+The preview is always built from the in-memory compile, whether or not files are written. When
+compile on save is off, a preview still compiles once if memory has no result yet.
 
 ## Limitations
 

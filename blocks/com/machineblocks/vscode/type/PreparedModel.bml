@@ -12,22 +12,26 @@
   <documentation>
     <![CDATA[
     Result of `prepare` of the `machineblocks.model` host provider, delivered to the webview as
-    `data.prepared`. It is the `CollectedScad` of the precompiled `.scad` file of the previewed
-    Block or Set, plus the fields below. File contents are text or plain `Uint8Array` (not
-    Node.js `Buffer`, which webview messages do not deliver as `Uint8Array`); the webview turns
-    any other buffer type it receives back into `Uint8Array` before rendering.
+    `data.prepared`. It is the `CollectedScad` of the compiled output of the previewed Block or
+    Set, plus the fields below. File contents are text or plain `Uint8Array` (not Node.js
+    `Buffer`, which webview messages do not deliver as `Uint8Array`); the webview turns any
+    other buffer type it receives back into `Uint8Array` before rendering.
 
-    The preview always renders the `.scad` file written by the compiler; it never compiles in
-    memory. The file is taken from the last `CompileReport` of the BML file; without a report,
-    or when the file is gone, `prepare` compiles once with `write: true`.
+    The preview is always built from the in-memory compile result (CompileOutput).
+    `prepare` compiles with `write: false` when there is no last successful report with content
+    in memory. Persisting that result to disk is independent and does not change the preview
+    source. When persist is off, files already present in the output directory are not used.
 
     A compiled file imports the generated files of other definitions: the ConfigSet, child
-    types of composites, part types of Sets. A compile of one file or selector does not write
+    types of composites, part types of Sets. A compile of one file or selector does not produce
     them. A `missing` reference under the report's `outDir` is the output of the definition at
     that FQN path (render target FQN naming and import rules), so `prepare` compiles that FQN
-    with `write: true` and collects again, until no such reference is missing. These compiles
+    with `write: false` and collects again, until no such reference is missing. These compiles
     belong to the preview's jobs, so they are repeated when a saved Block refreshes it. Missing
     references outside `outDir` belong to other packages, which must ship their output.
+
+    `geometryRenderer` is the selected `machineblocks.renderer` value. The webview starts the
+    matching engine; today only `openscad-wasm` is available.
 
     `files` also contains the MachineBlocks library assets (vscode:LibraryAssets), which the
     library loads by computed path.
@@ -40,9 +44,15 @@
   <properties>
     <scadPath type="type:FilePath">
       <documentation>
-        Absolute path of the precompiled .scad entry file.
+        Absolute planned path of the compiled entry file, used as the collector entry even when
+        the file is not written to disk.
       </documentation>
     </scadPath>
+    <geometryRenderer type="type:Text">
+      <documentation>
+        Selected geometry renderer id, today openscad-wasm.
+      </documentation>
+    </geometryRenderer>
     <blockName type="type:Text">
       <documentation>
         Short name of the previewed Block. Used for export file names and the 3MF title.

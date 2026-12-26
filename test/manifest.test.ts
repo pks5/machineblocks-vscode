@@ -5,6 +5,12 @@ import { parse } from "@blockml/parser";
 import { describe, expect, it } from "vitest";
 import { DIAGNOSTIC_COLLECTION, REPORTED_ORIGINS } from "../src/compile/diagnostics";
 import { COMPILE_ON_SAVE_SETTING, RENDERABLE_BASE_TYPES } from "../src/compileOnSave";
+import {
+  AVAILABLE_RENDERERS,
+  OPENSCAD_WASM_RENDERER,
+  PERSIST_COMPILE_OUTPUT_SETTING,
+  RENDERER_SETTING,
+} from "../src/settings";
 import { LIBRARY_ASSET_DIRECTORY, LIBRARY_PACKAGE } from "../src/preview/libraryAssets";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "../src/shared/protocol";
 import { DOWNLOAD_3MF, DOWNLOAD_STL } from "../src/webview/exportActions";
@@ -91,10 +97,17 @@ describe("MachineBlocksExtension.bml and package.json", () => {
     const contributed = manifest.contributes.configuration.properties;
     expect(Object.keys(contributed)).toEqual(settings.map((setting) => setting.key));
     for (const setting of settings) {
+      const instance = instances(extension.get("settings")?.composition).find(
+        (entry) => text(entry.memberValues?.key) === setting.key,
+      )!;
+      const enumValues = entities(nested(instance, "enumValues"));
+      const enumDescriptions = entities(nested(instance, "enumDescriptions"));
       expect(contributed[setting.key!]).toEqual({
         type: setting.valueKind,
         default: JSON.parse(setting.defaultValue!),
         description: setting.description,
+        ...(enumValues.length > 0 ? { enum: enumValues } : {}),
+        ...(enumDescriptions.length > 0 ? { enumDescriptions } : {}),
       });
     }
   });
@@ -138,6 +151,24 @@ describe("MachineBlocksExtension.bml and package.json", () => {
     expect(manifest.main).toBe("./out/extension.js");
     expect(build).toContain('extension: "src/extension.ts"');
     expect(build).toContain('compileWorker: "src/compile/compileWorker.ts"');
+  });
+});
+
+describe("CompileOutput.bml and GeometryRenderer settings", () => {
+  it("matches the persist setting and the only available renderer", () => {
+    const compileOutput = members("CompileOutput.bml");
+    expect(text(compileOutput.get("settingKey")?.value)).toBe(PERSIST_COMPILE_OUTPUT_SETTING);
+    expect(text(compileOutput.get("cliWrite")?.value)).toBe("false");
+    expect(manifest.contributes.configuration.properties[RENDERER_SETTING].enum).toEqual(AVAILABLE_RENDERERS);
+    expect(manifest.contributes.configuration.properties[RENDERER_SETTING].default).toBe(OPENSCAD_WASM_RENDERER);
+    const extensionRenderers = instances(extension.get("geometryRenderers")?.composition).map(values);
+    expect(extensionRenderers.map((renderer) => renderer.rendererId)).toEqual(AVAILABLE_RENDERERS);
+    expect(extensionRenderers[0]).toMatchObject({
+      rendererId: OPENSCAD_WASM_RENDERER,
+      compileTarget: "machineblocks-v3-scad",
+      reference: "true",
+      available: "true",
+    });
   });
 });
 
