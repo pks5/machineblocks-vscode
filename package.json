@@ -2,7 +2,7 @@
   "name": "machineblocks-vscode",
   "displayName": "MachineBlocks",
   "description": "MachineBlocks add-on for BlockML: compiles Blocks for the selected renderer and previews them in 3D with STL and 3MF export. OpenSCAD is the reference renderer.",
-  "version": "0.1.3",
+  "version": "0.2.0",
   "publisher": "machineblocks",
   "license": "Apache-2.0",
   "private": true,
@@ -113,13 +113,13 @@
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",
-    "@machineblocks/cli": "^0.3.9"
+    "@machineblocks/cli": "^0.4.0"
   },
   "devDependencies": {
-    "@blockml/cli": "^0.9.26",
-    "@blockml/lsp": "^0.9.26",
-    "@blockml/parser": "^0.9.26",
-    "@machineblocks/render-target": "^0.3.9",
+    "@blockml/cli": "^0.9.27",
+    "@blockml/lsp": "^0.9.27",
+    "@blockml/parser": "^0.9.27",
+    "@machineblocks/render-target": "^0.4.0",
     "@machineblocks/scad-react": "^0.1.2",
     "@machineblocks/scad-renderer": "^0.1.2",
     "@machineblocks/scad-renderer-wasm": "^0.1.2",
