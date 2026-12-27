@@ -39,7 +39,8 @@
     `machineblocks.model` previews Blocks and Sets as a rotatable 3D model of their compiled
     output. `machineblocks.presets` previews `BlockPresets(T)` catalogs: it renders T with
     the compiled preset file and lets the user pick a parameter set. ConfigSets have no renderer
-    of their own; the generic Block Overview of the BlockML extension applies.
+    of their own; the generic Block Overview of the BlockML extension applies. Both previews
+    download the displayed model as STL or 3MF (vscode:PreviewDownloads).
 
     The host provider payloads are vtype:PreparedModel and vtype:PreparedPresets. The preview
     is always built from the in-memory compile result.
@@ -60,6 +61,9 @@
     </see>
     <see type="vscode:ProjectCommands" relation="Requires">
       Command Palette commands for machineblocks init and machineblocks update.
+    </see>
+    <see type="vscode:PreviewDownloads" relation="Requires">
+      STL and 3MF downloads of the displayed model.
     </see>
   </references>
   <properties>

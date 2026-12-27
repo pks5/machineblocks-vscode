@@ -4,6 +4,7 @@ import type { PreviewRenderContext } from "../blockmlApi";
 import type { CustomizerField } from "../shared/customizer";
 import type { PreparedModel, PreparedPresets } from "../shared/protocol";
 import { choosePreset, type PreviewController } from "./controller";
+import { DownloadMenu } from "./DownloadMenu";
 import { Customizer } from "./customizer/Customizer";
 import {
   applyPreset,
@@ -208,6 +209,7 @@ export function PreviewApp({ kind, prepared, controller, context, view }: Previe
             }}
             onStatusChange={setStatus}
           >
+            <DownloadMenu onDownload={(actionId) => void controller.runAction(actionId)} />
             <div className={`mb-status mb-status-${status}`}>{statusText(status, elapsedMs)}</div>
           </GeometryPreview>
         </div>

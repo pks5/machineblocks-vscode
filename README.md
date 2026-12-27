@@ -29,9 +29,10 @@ which run `machineblocks init` and `machineblocks update` of the shipped `@machi
   (`BlockPresets`) of the Block found in the project and installed packages; choosing a
   **Preset** writes its values into the customizer once. Presets are read-only, and the choice
   is not saved.
-- **Download STL** / **Download 3MF** in the preview's title bar save the rendered model (for
-  presets: the selected parameter set; for the customizer: the edited values). The file name is
-  the Block name, plus the preset name.
+- **Download** in the lower left corner of the 3D view opens a menu with **STL** and **3MF**.
+  The same downloads remain available as **Download STL** / **Download 3MF** in the preview's
+  title bar. Both save the rendered model (for presets: the selected parameter set; for the
+  customizer: the edited values). The file name is the Block name, plus the preset name.
 - **Compile on save**: saving a Block or Set compiles it with `@machineblocks/cli` into memory, then
   refreshes its preview and the other open MachineBlocks previews, so changes to base Blocks show up.
   Compiling runs in a worker thread. `machineblocks.persistCompileOutput` decides whether the compile

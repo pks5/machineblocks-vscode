@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Download** button in the lower left of the 3D view: a menu offers STL and 3MF. The preview
+  title bar actions stay available.
 - `LICENSE` file with the Apache License 2.0 text.
 - Marketplace icon: `icons/machineblocks.png`.
 - Command Palette commands **MachineBlocks: Initialize Project** and **MachineBlocks: Update Project**

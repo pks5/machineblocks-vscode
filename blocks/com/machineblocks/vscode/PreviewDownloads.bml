@@ -1,0 +1,45 @@
+<vscode:PreviewDownloads xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core">
+
+  <baseType>
+    core:Documentation
+  </baseType>
+  <is>
+    STL and 3MF downloads of the displayed preview model
+  </is>
+  <summary>
+    Both MachineBlocks previews save the model currently shown in the 3D view as STL or 3MF.
+    The 3D view offers a Download button in its lower left corner; the BlockML preview actions
+    offer the same two downloads.
+  </summary>
+  <documentation>
+    <![CDATA[
+    `machineblocks.model` and `machineblocks.presets` both serialize the displayed mesh. The
+    download includes the selected preset or the edited customizer values and config profile
+    (vscode:Customizer). A download while the view is still rendering, or while it still shows
+    another preset or other customized values, is refused with a notice.
+
+    ## Download button
+
+    The lower left corner of the 3D view shows a Download button. A click opens a menu above
+    the button with STL and 3MF. Choosing one starts that download and closes the menu. A click
+    outside the menu, Escape, or a second click on the button closes the menu without
+    downloading. The render status stays in the lower right corner.
+
+    ## Preview actions
+
+    The BlockML preview still lists Download STL and Download 3MF behind its Preview Actions
+    button (contrib:PreviewAction). Those actions and the Download menu run the same export.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:Customizer" relation="SeeAlso">
+      Edited values included in the downloaded model.
+    </see>
+    <see type="contrib:PreviewAction" relation="SeeAlso">
+      The same downloads in the BlockML preview actions.
+    </see>
+  </references>
+</vscode:PreviewDownloads>

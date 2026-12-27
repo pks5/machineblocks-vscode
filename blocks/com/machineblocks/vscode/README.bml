@@ -29,6 +29,7 @@
       `contribution.Command` — the manifest vocabulary.
     - `Customizer` — editable list of the previewed Block's properties; values change rendering
       and downloads only.
+    - `PreviewDownloads` — Download button in the 3D view, with STL and 3MF.
     - `type.PreparedModel`, `type.PreparedPresets`, `type.PreparedEngine` — what the host
       providers hand to the webview.
     - `type.CustomizerModel`, `type.CustomizerField`, `type.PresetCatalog` — the customizer
@@ -61,6 +62,9 @@
     </see>
     <see type="vscode:Customizer" relation="ReadNext">
       Property editing in the model preview.
+    </see>
+    <see type="vscode:PreviewDownloads" relation="ReadNext">
+      STL and 3MF downloads of the displayed model.
     </see>
     <see type="vscode:PlatformGaps" relation="SeeAlso">
       Known gaps in the packages the add-on builds on.

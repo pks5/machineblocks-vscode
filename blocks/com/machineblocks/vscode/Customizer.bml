@@ -113,8 +113,8 @@
     ## Downloads
 
     STL and 3MF downloads serialize the displayed model, so they include the edited values and
-    the chosen config profile. A download while they are still rendering is refused with a
-    notice, like a download during a preset change.
+    the chosen config profile (vscode:PreviewDownloads). A download while they are still
+    rendering is refused with a notice, like a download during a preset change.
 
     ## Layout
 
@@ -123,6 +123,9 @@
     ]]>
   </documentation>
   <references>
+    <see type="vscode:PreviewDownloads" relation="SeeAlso">
+      STL and 3MF downloads of the displayed model.
+    </see>
     <see type="vtype:CustomizerModel" relation="Requires">
       Fields and type descriptions.
     </see>
