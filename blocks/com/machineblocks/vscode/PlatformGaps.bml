@@ -40,11 +40,6 @@
 
     ## @machineblocks/geometry-engine and the engine packages
 
-    - The contract package and the OpenSCAD WASM engine are not published on npm yet. The add-on
-      links the contract from the neighbouring `machineblocks-renderer` checkout, and the engine
-      can only be used through `machineblocks.geometryEnginePath` until it is published.
-    - The contract re-exports the mesh type, the STL and 3MF serializers and the 3D viewer from
-      the OpenSCAD packages (`@machineblocks/scad-renderer`, `@machineblocks/scad-react`).
     - The engine view exposes no camera state. The viewer keeps the camera across re-renders
       within one webview but not across a reload of the webview.
 
@@ -56,8 +51,6 @@
 
     ## @machineblocks/cli
 
-    - `compile` produces one render target (`machineblocks-v3-scad`) and has no option to select
-      another. An engine that consumes another target cannot be used yet.
     - `compile` takes one file or selector per call and bootstraps the model each time
       (about 2 s for the test project), synchronously for about 1.1 s. The add-on therefore runs
       it in a worker thread and recompiles dependent previews one after another.

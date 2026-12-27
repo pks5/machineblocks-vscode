@@ -42,10 +42,6 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
           <summary><![CDATA[Confirm publisher and license, add the LICENSE file]]></summary>
           <description><![CDATA[Publisher `machineblocks` and license `Apache-2.0` are assumptions. Confirm both, update vscode:MachineBlocksExtension and `package.json`, and add a LICENSE file (vsce warns that none exists).]]></description>
         </core:Todos.Todo>
-        <core:Todos.Todo bml:id="publishEngines">
-          <summary><![CDATA[Publish the geometry engine packages and drop the local link]]></summary>
-          <description><![CDATA[`@machineblocks/geometry-engine` and `@machineblocks/geometry-engine-openscad-wasm` are not on npm yet. Publish them from `machineblocks-renderer`, replace the `file:` devDependency on the contract in `package.json` by `^3.0.1`, and check the first-use installation of the engine (vscode:EngineInstallation) in the Extension Development Host. Until then the engine is used through `machineblocks.geometryEnginePath`.]]></description>
-        </core:Todos.Todo>
         <core:Todos.Todo bml:id="engineUpdates">
           <summary><![CDATA[Update and clean up installed geometry engines]]></summary>
           <description><![CDATA[An installed engine version is used as long as it matches the catalog's `versionRange`; newer patch or minor releases are never fetched, and old versions are never removed from global storage. Decide when to look for newer versions (for example once per day while online), and remove versions no catalog range accepts. Model the rules in vscode:EngineInstallation first.]]></description>
@@ -72,7 +68,7 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="cliVersion">
           <summary><![CDATA[Handle projects that use a different @machineblocks/cli version]]></summary>
-          <description><![CDATA[The add-on always compiles with its bundled `@machineblocks/cli` (0.3.7), whatever the project depends on (mb-test2 uses 0.2.2, which writes a different output layout). Decide whether to use the project's CLI when present, or warn when versions differ.]]></description>
+          <description><![CDATA[The add-on always compiles with its bundled `@machineblocks/cli` (3.0.3), whatever the project depends on (mb-test2 uses 0.2.2, which writes a different output layout). Decide whether to use the project's CLI when present, or warn when versions differ.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="previewPayloadSize">
           <summary><![CDATA[Reduce the data sent on every preview refresh]]></summary>
@@ -88,11 +84,7 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="additionalGeometryEngines">
           <summary><![CDATA[Add geometry engines besides OpenSCAD WASM]]></summary>
-          <description><![CDATA[Only `openscad-wasm` exists. When another engine package exists, add a vscode:GeometryEngine entry to the catalog and its id to the `machineblocks.geometryEngine` enum. Do not invent an engine the model does not name.]]></description>
-        </core:Todos.Todo>
-        <core:Todos.Todo bml:id="engineCompileTargets">
-          <summary><![CDATA[Compile for the selected engine's target]]></summary>
-          <description><![CDATA[`@machineblocks/cli` always compiles `machineblocks-v3-scad` (vscode:PlatformGaps), so an engine whose manifest names another `compileTarget` fails with a message. When the CLI can compile other MachineBlocks render targets, compile with the selected engine's `compileTarget` and key the in-memory compile output by target.]]></description>
+          <description><![CDATA[Only `openscad-wasm` exists. When another engine package exists, add a vscode:GeometryEngine entry with its `compileTarget` to the catalog and its id to the `machineblocks.geometryEngine` enum. Do not invent an engine the model does not name.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="customizerPresets">
           <summary><![CDATA[Save customizer values in presets]]></summary>
@@ -120,7 +112,7 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="followUpPlatformGaps">
           <summary><![CDATA[Simplify the add-on when the platform gaps are closed]]></summary>
-          <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode reports the disposal of previews, replace the attach/detach tracking in PreviewTracker with the handle `prepare` receives. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When the viewer exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, offer that to engines instead of per-definition compiles. When the geometry engine contract has its own viewer and serializers, drop the OpenSCAD packages it re-exports from the webview bundle. Raise the required BlockML extension version to 1.0.5, which the engine loading needs, and drop the JSON-only fallback of the customizer, or keep it for older versions.]]></description>
+          <description><![CDATA[See vscode:PlatformGaps. When blockml-vscode reports the disposal of previews, replace the attach/detach tracking in PreviewTracker with the handle `prepare` receives. When its API types and BML library are published, drop `src/blockmlApi.ts` and the mirrored `contribution.*` blocks. When the viewer exposes camera state, persist it with getState/setState. When the CLI reports imported outputs or batches compiles, offer that to engines instead of per-definition compiles. Raise the required BlockML extension version to 1.0.5, which the engine loading needs, and drop the JSON-only fallback of the customizer, or keep it for older versions.]]></description>
         </core:Todos.Todo>
       </composition>
     </todos>

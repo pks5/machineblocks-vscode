@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../src/extension";
 import { Uri, createTextDocument, extensions, languages, mock, outputLines, window } from "./mocks/vscode";
 import { writePackage } from "./engineFixtures";
-import { error, fakeApi, fakeCompiler, report } from "./helpers";
+import { ENGINE, error, fakeApi, fakeCompiler, report } from "./helpers";
 
 function context() {
   return {
@@ -70,7 +70,7 @@ describe("activate", () => {
       mock.save(createTextDocument(Uri.file(file)));
       await vi.waitFor(() => expect(api.refreshPreviews).toHaveBeenCalled());
 
-      expect(compiler.calls).toEqual([{ rootDir: root, file, write: false }]);
+      expect(compiler.calls).toEqual([{ rootDir: root, file, engine: ENGINE, write: false }]);
       expect(outputLines.some((line) => line.endsWith(`failed ${file} (1 errors)`))).toBe(true);
       expect(languages.collections[0]!.get(Uri.file(file) as never)!.map((d) => d.message)).toEqual([
         "Bad output path.",
@@ -108,7 +108,7 @@ describe("activate", () => {
       await expect(
         provider.prepare({ uri: uri.toString(), info: { fqn: "a.Brick" }, diagnostics: [] }, {}, preview),
       ).resolves.toMatchObject({
-        engine: { id: "openscad-wasm", version: "3.0.1" },
+        engine: { id: "openscad-wasm", version: "3.0.3" },
         payload: { entry: "Brick.scad" },
         customizer: { blockFqn: "a.Brick", fields: [] },
       });

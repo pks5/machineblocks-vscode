@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- The selected geometry engine decides the render target the add-on compiles with, on save and for
+  previews. Compile results are kept in memory per target.
+- `@machineblocks/cli` 3.0.3 and geometry engine packages from 3.0.3 on. An older installed OpenSCAD
+  WASM engine is replaced on first use, because it does not find the patterns of
+  `@machineblocks/scad-library`.
+- The contract `@machineblocks/geometry-engine` comes from npm instead of a local checkout.
 - **Geometry engines**: the add-on no longer contains OpenSCAD. The 3D preview uses the geometry
   engine selected in `machineblocks.geometryEngine` (replaces `machineblocks.renderer`), installed
   from the npm registry into the extension's global storage on first use, with SHA-512 integrity

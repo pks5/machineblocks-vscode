@@ -2,6 +2,7 @@ import { vi } from "vitest";
 import type { BlockInfo, BlockModel, BlockmlExtensionApi } from "../src/blockmlApi";
 import type { CompileOptions, CompileReport, Compiler } from "../src/compile/types";
 
+export const ENGINE = { id: "openscad-wasm", compileTarget: "machineblocks-v3-scad" };
 export const ROOT = "/ws/project";
 export const BLOCKS = `${ROOT}/blocks/com/acme/examples`;
 export const OUT = `${ROOT}/scad/com/acme/examples`;

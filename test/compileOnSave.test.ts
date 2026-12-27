@@ -3,7 +3,7 @@ import { CompileService } from "../src/compile/compileService";
 import { CompileOnSave, isRenderable } from "../src/compileOnSave";
 import { PreviewTracker } from "../src/preview/previewTracker";
 import { Uri, createTextDocument, mock } from "./mocks/vscode";
-import { BLOCKS, ROOT, blockInfo, fakeApi, fakeCompiler, flush } from "./helpers";
+import { BLOCKS, ENGINE, ROOT, blockInfo, fakeApi, fakeCompiler, flush } from "./helpers";
 
 const BRICK = `${BLOCKS}/Brick.bml`;
 const STEP = `${BLOCKS}/Step.bml`;
@@ -35,7 +35,7 @@ describe("CompileOnSave", () => {
     const { api, compiler } = setup();
     mock.save(createTextDocument(Uri.file(BRICK)));
     await flush();
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK, write: false }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK, engine: ENGINE, write: false }]);
     expect(api.refreshPreviews).toHaveBeenCalledWith(Uri.file(BRICK));
   });
 

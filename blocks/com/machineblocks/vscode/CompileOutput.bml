@@ -21,6 +21,11 @@
     through the engine context of `prepare`, which serves compile output from memory and
     everything else, such as project libraries, from disk (vtype:PreparedModel).
 
+    Reports and file contents are kept per compile target. Reading and persisting use the target
+    of the selected geometry engine only, so output of another engine is never mixed in, even
+    when both targets write the same path. Selecting an engine with the same target again reuses
+    what is in memory.
+
     The setting `settingKey` (`machineblocks.persistCompileOutput`) decides whether the same
     compile result is also written to the project's output directory:
 
@@ -33,7 +38,7 @@
     in the `CompileReport`. Persisting is a separate write of those contents. Compile-on-save
     and preview `prepare` both follow this rule.
 
-    Library files and assets that are not compile output (for example `@machineblocks/core`)
+    Library files and assets that are not compile output (for example `@machineblocks/scad-library`)
     are still read from the filesystem.
     ]]>
   </documentation>

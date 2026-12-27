@@ -5,6 +5,8 @@ export interface KnownEngine {
   packageName: string;
   /** Caret range of accepted package versions. */
   versionRange: string;
+  /** Render target the engine reads; every compile for this engine uses it. */
+  compileTarget: string;
 }
 
 /** MachineBlocksExtension geometryEngines, in setting enum order. */
@@ -13,7 +15,8 @@ export const GEOMETRY_ENGINES: readonly KnownEngine[] = [
     id: "openscad-wasm",
     displayName: "OpenSCAD WASM",
     packageName: "@machineblocks/geometry-engine-openscad-wasm",
-    versionRange: "^3.0.1",
+    versionRange: "^3.0.3",
+    compileTarget: "machineblocks-v3-scad",
   },
 ];
 

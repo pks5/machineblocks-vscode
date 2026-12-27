@@ -56,8 +56,15 @@
     </packageName>
     <versionRange type="type:Text">
       <documentation>
-        Caret range of package versions this add-on version accepts, for example ^3.0.1.
+        Caret range of package versions this add-on version accepts, for example ^3.0.3.
       </documentation>
     </versionRange>
+    <compileTarget type="type:Text">
+      <documentation>
+        BlockML render target the engine reads; equal to compileTarget in the package's manifest,
+        for example machineblocks-v3-scad. The add-on compiles with it, so a compile does not
+        need the installed package.
+      </documentation>
+    </compileTarget>
   </properties>
 </vscode:GeometryEngine>

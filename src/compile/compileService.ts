@@ -1,7 +1,8 @@
 import * as path from "node:path";
-import { persistCompileOutput } from "../settings";
+import { knownEngine } from "../engine/catalog";
+import { persistCompileOutput, selectedEngine } from "../settings";
 import { CompileMemory, writeCompileOutput } from "./compileOutput";
-import { CLI_COMPILE_TARGET, type CompileOptions, type CompileReport, type Compiler } from "./types";
+import type { CompileOptions, CompileReport, Compiler, EngineChoice } from "./types";
 
 /** One compile the add-on wants: a BML file, or a selector (FQN) on behalf of a BML file. */
 export interface CompileJob {
@@ -20,6 +21,8 @@ export interface CompileOutcome {
 export type OutcomeListener = (outcome: CompileOutcome) => void;
 
 export interface CompileServiceOptions {
+  /** The geometry engine to compile for; read when a compile starts and when memory is read. */
+  engine?: () => EngineChoice;
   persistOutput?: () => boolean;
   writeOutput?: (report: CompileReport) => Promise<void>;
 }
@@ -33,10 +36,15 @@ export function jobKey(job: Pick<CompileJob, "file" | "selector">): string {
   return job.file !== undefined ? `file:${path.resolve(job.file)}` : `selector:${job.selector}`;
 }
 
-function failedReport(job: CompileJob, message: string): CompileReport {
+function selectedEngineChoice(): EngineChoice {
+  const { id, compileTarget } = knownEngine(selectedEngine());
+  return { id, compileTarget };
+}
+
+function failedReport(job: CompileJob, target: string, message: string): CompileReport {
   return {
     success: false,
-    target: CLI_COMPILE_TARGET,
+    target,
     rootDir: job.rootDir,
     written: false,
     files: [],
@@ -59,6 +67,7 @@ class ProjectQueue {
 
   constructor(
     private readonly compiler: Compiler,
+    private readonly engine: () => EngineChoice,
     private readonly onOutcome: (outcome: CompileOutcome) => Promise<void>,
   ) {}
 
@@ -88,10 +97,13 @@ class ProjectQueue {
     this.pending.delete(key);
     this.running = next;
     let report: CompileReport;
+    let target = "";
     try {
-      report = await this.compiler.compile(toOptions(next.job));
+      const engine = this.engine();
+      target = engine.compileTarget;
+      report = await this.compiler.compile(toOptions(next.job, engine));
     } catch (error) {
-      report = failedReport(next.job, `Compiling failed: ${error instanceof Error ? error.message : String(error)}`);
+      report = failedReport(next.job, target, `Compiling failed: ${error instanceof Error ? error.message : String(error)}`);
     }
     this.running = undefined;
     const newer = this.pending.get(key);
@@ -107,20 +119,26 @@ class ProjectQueue {
   }
 }
 
-function toOptions(job: CompileJob): CompileOptions {
+function toOptions(job: CompileJob, engine: EngineChoice): CompileOptions {
   return {
     rootDir: job.rootDir,
+    engine,
     write: false,
     ...(job.file !== undefined ? { file: job.file } : { selector: job.selector }),
   };
 }
 
-/** Schedules compiles per project and remembers the last report and in-memory output of every job. */
+function reportKey(target: string, job: Pick<CompileJob, "file" | "selector">): string {
+  return `${target}|${jobKey(job)}`;
+}
+
+/** Schedules compiles per project and remembers the last report and in-memory output per target and job. */
 export class CompileService {
   private readonly queues = new Map<string, ProjectQueue>();
   private readonly reports = new Map<string, CompileReport>();
   private readonly listeners = new Set<OutcomeListener>();
   private readonly memory = new CompileMemory();
+  private readonly engine: () => EngineChoice;
   private readonly persistOutput: () => boolean;
   private readonly writeOutput: (report: CompileReport) => Promise<void>;
 
@@ -128,6 +146,7 @@ export class CompileService {
     private readonly compiler: Compiler,
     options: CompileServiceOptions = {},
   ) {
+    this.engine = options.engine ?? selectedEngineChoice;
     this.persistOutput = options.persistOutput ?? persistCompileOutput;
     this.writeOutput = options.writeOutput ?? writeCompileOutput;
   }
@@ -141,8 +160,8 @@ export class CompileService {
     const rootDir = path.resolve(job.rootDir);
     let queue = this.queues.get(rootDir);
     if (!queue) {
-      queue = new ProjectQueue(this.compiler, async (outcome) => {
-        this.reports.set(jobKey(outcome.job), outcome.report);
+      queue = new ProjectQueue(this.compiler, this.engine, async (outcome) => {
+        this.reports.set(reportKey(outcome.report.target, outcome.job), outcome.report);
         this.memory.remember(outcome.report);
         if (outcome.report.success && this.persistOutput()) {
           try {
@@ -158,28 +177,30 @@ export class CompileService {
     return queue.enqueue(job);
   }
 
+  /** Last report of the job for the selected engine's target. */
   lastReport(job: Pick<CompileJob, "file" | "selector">): CompileReport | undefined {
-    return this.reports.get(jobKey(job));
+    return this.reports.get(reportKey(this.engine().compileTarget, job));
   }
 
-  /** In-memory content of a compiled file, if the last successful compile produced it. */
+  /** In-memory content of a compiled file, if a successful compile for the selected engine's target produced it. */
   content(filePath: string): string | undefined {
-    return this.memory.content(filePath);
+    return this.memory.content(this.engine().compileTarget, filePath);
   }
 
   isCompileOutputPath(filePath: string): boolean {
     return this.memory.isCompileOutputPath(filePath);
   }
 
-  /** Writes the compile results currently held in memory. */
+  /** Writes the compile results held in memory for the selected engine's target. */
   async persistMemory(): Promise<void> {
-    const files = this.memory.entries();
+    const target = this.engine().compileTarget;
+    const files = this.memory.entries(target);
     if (files.length === 0) {
       return;
     }
     await this.writeOutput({
       success: true,
-      target: CLI_COMPILE_TARGET,
+      target,
       rootDir: "",
       written: false,
       diagnostics: [],

@@ -31,9 +31,11 @@
     ## Call
 
     `rootDir` is the nearest directory above the file whose `package.json` declares
-    `blockml.library`. The add-on calls `compile({ rootDir, file, write: false })` of
-    `@machineblocks/cli` and stores the returned file contents in memory. Persistence is a
-    separate write of those contents (vscode:CompileOutput).
+    `blockml.library`. The add-on calls
+    `compile({ rootDir, file, engine, write: false })` of `@machineblocks/cli` and stores the
+    returned file contents in memory. `engine` is the selected geometry engine when the compile
+    starts (vscode:EngineInstallation). Persistence is a separate write of those contents
+    (vscode:CompileOutput).
 
     ## Scheduling
 

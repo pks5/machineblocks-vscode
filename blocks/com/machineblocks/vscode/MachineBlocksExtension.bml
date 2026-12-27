@@ -83,7 +83,7 @@
       </documentation>
     </description>
     <version type="type:Version">
-      <value>0.2.1</value>
+      <value>0.3.0</value>
       <documentation>
         Extension package version.
       </documentation>
@@ -178,7 +178,8 @@
           <engineId>openscad-wasm</engineId>
           <displayName>OpenSCAD WASM</displayName>
           <packageName>@machineblocks/geometry-engine-openscad-wasm</packageName>
-          <versionRange>^3.0.1</versionRange>
+          <versionRange>^3.0.3</versionRange>
+          <compileTarget>machineblocks-v3-scad</compileTarget>
         </vscode:GeometryEngine>
       </composition>
       <documentation>

@@ -1,11 +1,8 @@
-import type { CompileOptions, MachineBlocksCompileReport } from "@machineblocks/cli";
+import type { CompileOptions, EngineChoice, MachineBlocksCompileReport } from "@machineblocks/cli";
 
 /** The @machineblocks/cli report, with the binding plan of each compiled block file. */
 export type CompileReport = MachineBlocksCompileReport;
-export type { CompileOptions };
-
-/** The only render target @machineblocks/cli compiles. */
-export const CLI_COMPILE_TARGET = "machineblocks-v3-scad";
+export type { CompileOptions, EngineChoice };
 
 /** Runs @machineblocks/cli compile somewhere off the extension host thread. */
 export interface Compiler {

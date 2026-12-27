@@ -8,7 +8,7 @@ import { compileOutputReader } from "../src/preview/engineContext";
 import { PreviewTracker } from "../src/preview/previewTracker";
 import { ModelPreviewProvider, PresetsPreviewProvider, compiledOutput, presetTarget } from "../src/preview/providers";
 import { MockDiagnosticCollection, Uri, mock, workspace } from "./mocks/vscode";
-import { BLOCKS, OUT, ROOT, blockModel, error, fakeCompiler, output, report } from "./helpers";
+import { BLOCKS, ENGINE, OUT, ROOT, blockModel, error, fakeCompiler, output, report } from "./helpers";
 
 const BRICK_BML = `${BLOCKS}/Brick.bml`;
 const PRESETS_BML = `${BLOCKS}/BrickPresets.bml`;
@@ -115,7 +115,7 @@ describe("ModelPreviewProvider.prepare", () => {
   it("compiles once and hands the in-memory output to the selected engine", async () => {
     const { compiler, services, tracker } = setup();
     const prepared = await new ModelPreviewProvider(services).prepare(blockModel(BRICK_BML), {} as never, preview as never);
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, write: false }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: BRICK_BML, engine: ENGINE, write: false }]);
     expect(prepared).toMatchObject({
       engine: {
         id: "openscad-wasm",
@@ -308,8 +308,8 @@ describe("PresetsPreviewProvider.prepare", () => {
     const { compiler, services, tracker } = setup();
     const prepared = await new PresetsPreviewProvider(services).prepare(presetsModel(), {} as never, preview as never);
     expect(compiler.calls).toEqual([
-      { rootDir: ROOT, selector: "com.acme.examples.Brick", write: false },
-      { rootDir: ROOT, file: PRESETS_BML, write: false },
+      { rootDir: ROOT, selector: "com.acme.examples.Brick", engine: ENGINE, write: false },
+      { rootDir: ROOT, file: PRESETS_BML, engine: ENGINE, write: false },
     ]);
     expect(prepared).toMatchObject({
       payload: { source: BRICK_SOURCE, presets: PRESET_JSON },

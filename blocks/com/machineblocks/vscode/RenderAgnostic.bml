@@ -47,16 +47,16 @@
 
     Only `openscad-wasm` exists: package `@machineblocks/geometry-engine-openscad-wasm`, modeled
     as `com.machineblocks.bml.geometry.openscad.OpenScadWasmEngine` in that package. It consumes
-    the MachineBlocks V3 OpenSCAD compile (`machineblocks-v3-scad`), the only target
-    `@machineblocks/cli` produces.
+    the MachineBlocks V3 OpenSCAD compile (`machineblocks-v3-scad`).
+
+    The add-on compiles for the selected engine's `compileTarget` (vscode:EngineInstallation), so
+    an engine may consume a compile target other than OpenSCAD.
 
     ## Intended later state
 
     - Further engines are added to the catalog when their packages exist.
     - During transition phases several engines may run at the same time, for example to compare
       a new engine with the OpenSCAD reference.
-    - An engine may consume a compile target other than OpenSCAD; the add-on then compiles for
-      the selected engine's `compileTarget`.
 
     Those later capabilities are not implemented yet; vscode:TODOS names the open work.
     ]]>

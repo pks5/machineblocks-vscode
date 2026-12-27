@@ -173,11 +173,12 @@ describe("EngineInstallation.bml and the geometry engine catalog", () => {
   it("offers every known engine in the setting, the first as default", () => {
     const known = instances(extension.get("geometryEngines")?.composition).map(values);
     expect(
-      GEOMETRY_ENGINES.map(({ id, displayName, packageName, versionRange }) => ({
+      GEOMETRY_ENGINES.map(({ id, displayName, packageName, versionRange, compileTarget }) => ({
         engineId: id,
         displayName,
         packageName,
         versionRange,
+        compileTarget,
       })),
     ).toEqual(known);
     expect(settings[GEOMETRY_ENGINE_SETTING].enum).toEqual(GEOMETRY_ENGINES.map((engine) => engine.id));

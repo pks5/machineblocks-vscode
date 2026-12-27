@@ -8,7 +8,7 @@ export interface PackageFile {
 }
 
 /** Files of an engine package whose host part prepares the first output file's path. */
-export function enginePackageFiles(id = "openscad-wasm", version = "3.0.1", apiVersion = 1): PackageFile[] {
+export function enginePackageFiles(id = "openscad-wasm", version = "3.0.3", apiVersion = 1): PackageFile[] {
   return [
     {
       path: "package.json",

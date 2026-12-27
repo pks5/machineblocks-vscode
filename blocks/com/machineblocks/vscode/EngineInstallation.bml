@@ -73,14 +73,23 @@
       set, the directory of `machineblocks.geometryEnginePath` from `localResourceRoots()`.
 
     Changing `machineblocks.geometryEngine` or `machineblocks.geometryEnginePath` refreshes
-    open previews, which then use, or install, the newly selected engine. A changed local
+    open previews, which then use, or install, the newly selected engine. When that engine reads
+    another target, the previews are compiled again (vscode:CompileOutput). A changed local
     package is reloaded when the setting changes.
 
     ## Compile target
 
-    The add-on compiles with `@machineblocks/cli`, which produces one render target. When the
-    compile report's `target` differs from the manifest's `compileTarget`, `prepare` fails with
-    a message naming both instead of handing the engine output it cannot read.
+    The add-on passes the selected engine to `compile` of `@machineblocks/cli` as
+    `engine: { id, compileTarget }`, taken from the catalog entry (vscode:GeometryEngine). A
+    compile therefore never waits for an installation. The add-on's setting decides; the
+    project's `machineblocks.engine` in `package.json` applies to the command line only.
+
+    `machineblocks-v3-scad` ships with the CLI. Any other target must be provided by a
+    dependency of the project, where BlockML discovers it; otherwise the compile fails with the
+    CLI's message.
+
+    When the compile report's `target` differs from the manifest's `compileTarget`, `prepare`
+    fails with a message naming both instead of handing the engine output it cannot read.
     ]]>
   </documentation>
   <references>

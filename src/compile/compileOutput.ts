@@ -19,9 +19,9 @@ export async function writeCompileOutput(report: CompileReport): Promise<void> {
   }
 }
 
-/** In-memory compile results, keyed by normalized absolute path. */
+/** In-memory compile results, keyed by compile target and normalized absolute path. */
 export class CompileMemory {
-  private readonly contents = new Map<string, string>();
+  private readonly contents = new Map<string, Map<string, string>>();
   private readonly outDirs = new Set<string>();
 
   remember(report: CompileReport): void {
@@ -31,21 +31,24 @@ export class CompileMemory {
     if (!report.success) {
       return;
     }
+    const contents = this.contents.get(report.target) ?? new Map<string, string>();
+    this.contents.set(report.target, contents);
     for (const file of report.files) {
       if (file.content !== undefined) {
-        this.contents.set(normalizeOutputPath(file.absolutePath), file.content);
+        contents.set(normalizeOutputPath(file.absolutePath), file.content);
       }
     }
   }
 
-  content(filePath: string): string | undefined {
-    return this.contents.get(normalizeOutputPath(filePath));
+  content(target: string, filePath: string): string | undefined {
+    return this.contents.get(target)?.get(normalizeOutputPath(filePath));
   }
 
-  entries(): Array<{ absolutePath: string; content: string }> {
-    return [...this.contents.entries()].map(([absolutePath, content]) => ({ absolutePath, content }));
+  entries(target: string): Array<{ absolutePath: string; content: string }> {
+    return [...(this.contents.get(target) ?? [])].map(([absolutePath, content]) => ({ absolutePath, content }));
   }
 
+  /** Whether the path lies in an output directory of any target. */
   isCompileOutputPath(filePath: string): boolean {
     const normalized = normalizeOutputPath(filePath);
     for (const outDir of this.outDirs) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CompileService, jobKey, outputFile } from "../src/compile/compileService";
 import { writeCompileOutput } from "../src/compile/compileOutput";
 import { files, mock } from "./mocks/vscode";
-import { BLOCKS, OUT, ROOT, fakeCompiler, flush, output, report } from "./helpers";
+import { BLOCKS, ENGINE, OUT, ROOT, fakeCompiler, flush, output, report } from "./helpers";
 
 const brick = { rootDir: ROOT, file: `${BLOCKS}/Brick.bml`, owner: `${BLOCKS}/Brick.bml` };
 const plate = { rootDir: ROOT, file: `${BLOCKS}/Plate.bml`, owner: `${BLOCKS}/Plate.bml` };
@@ -31,7 +31,7 @@ describe("CompileService", () => {
       },
     });
     const outcome = await service.compile(brick);
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: brick.file, write: false }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, file: brick.file, engine: ENGINE, write: false }]);
     expect(outcome.report.success).toBe(true);
     expect(service.lastReport(brick)).toBe(outcome.report);
     expect(outputFile(service.lastReport(brick), ".scad")).toBe(`${OUT}/Brick.scad`);
@@ -51,11 +51,57 @@ describe("CompileService", () => {
     expect(service.isCompileOutputPath(`${ROOT}/blocks/Brick.bml`)).toBe(false);
   });
 
+  it("compiles for the selected engine and keeps the results of each target apart", async () => {
+    const path = `${OUT}/Brick.txt`;
+    const compiler = fakeCompiler(({ engine }) => {
+      const { compileTarget } = engine as typeof ENGINE;
+      return report({ target: compileTarget, files: [output(path, compileTarget)] });
+    });
+    const other = { id: "other", compileTarget: "other-target" };
+    const written: string[] = [];
+    let engine = ENGINE;
+    const service = new CompileService(compiler, {
+      engine: () => engine,
+      persistOutput: () => false,
+      writeOutput: async (result) => {
+        written.push(...result.files.map((file) => `${result.target}: ${file.content}`));
+      },
+    });
+    const first = await service.compile(brick);
+
+    engine = other;
+    expect(service.lastReport(brick)).toBeUndefined();
+    expect(service.content(path)).toBeUndefined();
+    await service.compile(brick);
+    expect(compiler.calls.map((call) => call.engine)).toEqual([ENGINE, other]);
+    expect(service.content(path)).toBe("other-target");
+    await service.persistMemory();
+    expect(written).toEqual(["other-target: other-target"]);
+
+    engine = ENGINE;
+    expect(service.lastReport(brick)).toBe(first.report);
+    expect(service.content(path)).toBe("machineblocks-v3-scad");
+  });
+
+  it("reports an unknown engine without compiling", async () => {
+    mock.reset();
+    mock.setConfiguration("machineblocks.geometryEngine", "native");
+    const compiler = fakeCompiler();
+    const service = new CompileService(compiler, { persistOutput: () => false });
+    const { report: failed } = await service.compile(brick);
+    expect(compiler.calls).toEqual([]);
+    expect(failed.success).toBe(false);
+    expect(failed.diagnostics[0]!.message).toBe(
+      'Compiling failed: The geometry engine "native" is unknown. Known engines: openscad-wasm.',
+    );
+    mock.reset();
+  });
+
   it("passes selectors through", async () => {
     const compiler = fakeCompiler();
     const service = new CompileService(compiler, { persistOutput: () => false });
     await service.compile({ rootDir: ROOT, selector: "com.acme.examples.Brick", owner: brick.file });
-    expect(compiler.calls).toEqual([{ rootDir: ROOT, selector: "com.acme.examples.Brick", write: false }]);
+    expect(compiler.calls).toEqual([{ rootDir: ROOT, selector: "com.acme.examples.Brick", engine: ENGINE, write: false }]);
   });
 
   it("never runs two compiles of one project at the same time", async () => {

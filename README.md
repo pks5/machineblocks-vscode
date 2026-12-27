@@ -74,8 +74,12 @@ after checking the package's SHA-512 integrity. Without network access the previ
 
 An engine package declares `machineblocks.geometryEngine` in its `package.json` (contract
 `@machineblocks/geometry-engine`, API version 1): a host part that turns the compile into an
-opaque payload, and a webview script that renders the payload into a mesh. The add-on only checks
-that the engine reads the compile target `machineblocks-v3-scad`.
+opaque payload, and a webview script that renders the payload into a mesh.
+
+The selected engine also decides the BlockML render target the add-on compiles with, on save and for
+previews: `machineblocks-v3-scad` for OpenSCAD WASM, which ships with the add-on. The render target of
+another engine must be a dependency of the project. The setting applies to VS Code only; the
+`machineblocks` command line uses `--engine` or `machineblocks.engine` in the project's `package.json`.
 
 ## Limitations
 
@@ -115,7 +119,6 @@ Run the add-on with the BlockML extension in an Extension Development Host:
 code --extensionDevelopmentPath="$PWD" --extensionDevelopmentPath="$PWD/../blockml-vscode" ../mb-test2
 ```
 
-Until the engine packages are published, set `machineblocks.geometryEnginePath` to
-`../machineblocks-renderer/packages/machineblocks-geometry-engine-openscad-wasm` (built with
-`npm run build` there). The contract `@machineblocks/geometry-engine` is linked from that
-checkout as a `file:` dependency.
+To test an unpublished engine, set `machineblocks.geometryEnginePath` to its package directory, for
+example `../machineblocks-renderer/packages/machineblocks-geometry-engine-openscad-wasm` (built with
+`npm run build` there).
