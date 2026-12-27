@@ -12,6 +12,8 @@ import {
   GEOMETRY_ENGINE_SETTING,
   PERSIST_COMPILE_OUTPUT_SETTING,
 } from "../src/settings";
+import { INIT_COMMAND, UPDATE_COMMAND } from "../src/projectCommands";
+import { CLI_BIN, CLI_PACKAGE } from "../src/cli/runCli";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "../src/shared/protocol";
 import { DOWNLOAD_3MF, DOWNLOAD_STL } from "../src/webview/exportActions";
 
@@ -80,12 +82,25 @@ describe("MachineBlocksExtension.bml and package.json", () => {
     expect(manifest.engines.vscode).toBe(property("enginesVscode"));
     expect(manifest.main).toBe(property("main"));
     expect(manifest.license).toBe(property("license"));
+    expect(manifest.icon).toBe(property("icon"));
   });
 
   it("agree on dependencies, categories, and activation", () => {
     expect(manifest.extensionDependencies).toEqual(entities(extension.get("extensionDependencies")?.composition));
     expect(manifest.categories).toEqual(entities(extension.get("categories")?.composition));
     expect(manifest.activationEvents).toEqual(entities(extension.get("activationEvents")?.composition));
+  });
+
+  it("agree on commands", () => {
+    const contributed = instances(extension.get("commands")?.composition).map(values);
+    expect(manifest.contributes.commands).toEqual(
+      contributed.map((command) => ({
+        command: command.command,
+        title: command.title,
+        category: command.category,
+      })),
+    );
+    expect(contributed.map((command) => command.command)).toEqual([INIT_COMMAND, UPDATE_COMMAND]);
   });
 
   it("agree on settings", () => {
@@ -148,6 +163,22 @@ describe("MachineBlocksExtension.bml and package.json", () => {
     expect(build).toContain('extension: "src/extension.ts"');
     expect(build).toContain('compileWorker: "src/compile/compileWorker.ts"');
   });
+
+  it("ships the Apache License 2.0 text", () => {
+    expect(manifest.license).toBe("Apache-2.0");
+    const license = readFileSync(join(ROOT, "LICENSE"), "utf8");
+    expect(license).toContain("Apache License");
+    expect(license).toContain("Version 2.0, January 2004");
+    expect(license).toContain("http://www.apache.org/licenses/LICENSE-2.0");
+  });
+
+  it("ships the Marketplace PNG icon", () => {
+    expect(manifest.icon).toBe("icons/machineblocks.png");
+    const icon = readFileSync(join(ROOT, manifest.icon));
+    expect(icon.subarray(0, 8)).toEqual(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    expect(icon.readUInt32BE(16)).toBeGreaterThanOrEqual(128);
+    expect(icon.readUInt32BE(20)).toBeGreaterThanOrEqual(128);
+  });
 });
 
 describe("CompileOutput.bml", () => {
@@ -184,6 +215,20 @@ describe("EngineInstallation.bml and the geometry engine catalog", () => {
     expect(settings[GEOMETRY_ENGINE_SETTING].enum).toEqual(GEOMETRY_ENGINES.map((engine) => engine.id));
     expect(settings[GEOMETRY_ENGINE_SETTING].default).toBe(DEFAULT_ENGINE_ID);
     expect(settings[GEOMETRY_ENGINE_PATH_SETTING].default).toBe("");
+  });
+});
+
+describe("ProjectCommands.bml", () => {
+  const projectCommands = members("ProjectCommands.bml");
+
+  it("matches the command ids and the shipped CLI binary", () => {
+    expect(text(projectCommands.get("initCommand")?.value)).toBe(INIT_COMMAND);
+    expect(text(projectCommands.get("updateCommand")?.value)).toBe(UPDATE_COMMAND);
+    expect(text(projectCommands.get("cliPackage")?.value)).toBe(CLI_PACKAGE);
+    expect(text(projectCommands.get("cliBin")?.value)).toBe(CLI_BIN);
+    expect(manifest.activationEvents).toEqual(
+      expect.arrayContaining([`onCommand:${INIT_COMMAND}`, `onCommand:${UPDATE_COMMAND}`]),
+    );
   });
 });
 

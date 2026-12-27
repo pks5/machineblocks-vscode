@@ -23,6 +23,8 @@
     - Selectable geometry engines, installed on first use; OpenSCAD WASM is the reference
     - Preview payloads
     - The customizer of the 3D preview (vscode:Customizer)
+    - Command Palette commands for machineblocks init and machineblocks update
+      (vscode:ProjectCommands)
 
     The add-on is render-agnostic. It depends on the BlockML core and MachineBlocks core
     libraries whose types it previews, on the geometry engine contract library, and on the

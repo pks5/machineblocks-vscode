@@ -6,8 +6,10 @@ models with STL and 3MF export. The add-on is render-agnostic: geometry comes fr
 engine**, a separate package that is installed on first use. OpenSCAD WASM
 (`@machineblocks/geometry-engine-openscad-wasm`) is the reference engine.
 
-The add-on starts no language server and adds no commands or menus of its own: it plugs into the
+The add-on starts no language server and adds no preview commands or menus of its own: it plugs into the
 BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Block's type.
+The Command Palette offers **MachineBlocks: Initialize Project** and **MachineBlocks: Update Project**,
+which run `machineblocks init` and `machineblocks update` of the shipped `@machineblocks/cli`.
 
 ## Features
 
@@ -38,6 +40,12 @@ BlockML preview (**BlockML: Open Preview**), which picks the renderer by the Blo
   the geometry engine are listed in the preview and in the Problems view, with the engine id as
   source.
 - The camera, the selected preset and the customizer values survive refreshes of the preview.
+- **Initialize Project** (`machineblocks.init`): choose a folder, enter a package FQN, and the
+  add-on runs `machineblocks init` there. The CLI scaffolds a BlockML project, records the
+  MachineBlocks profile, writes a default ConfigSet, and runs `npm install`.
+- **Update Project** (`machineblocks.update`): choose a folder and the add-on runs
+  `machineblocks update` there. The CLI points the MachineBlocks and BlockML package versions
+  at the versions of the CLI the add-on ships, then runs `npm install`.
 
 ## Requirements
 
@@ -101,7 +109,7 @@ another engine must be a dependency of the project. The setting applies to VS Co
 The add-on ships no geometry runtime. The OpenSCAD WASM engine package contains the official,
 unmodified WebAssembly build of [OpenSCAD](https://openscad.org) under GPL-3.0, with its license
 texts and source offer; it is downloaded separately and runs in a Web Worker of the preview. The
-add-on's own code is licensed under the license in `package.json`.
+add-on's own code is licensed under the Apache License 2.0 in `LICENSE`.
 
 ## Development
 

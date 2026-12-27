@@ -39,8 +39,8 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
           <description><![CDATA[vsce warns that `package.json` has no `repository` field. Add it to vscode:MachineBlocksExtension first, then to `package.json`, and extend the parity test.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="publisherAndLicense">
-          <summary><![CDATA[Confirm publisher and license, add the LICENSE file]]></summary>
-          <description><![CDATA[Publisher `machineblocks` and license `Apache-2.0` are assumptions. Confirm both, update vscode:MachineBlocksExtension and `package.json`, and add a LICENSE file (vsce warns that none exists).]]></description>
+          <summary><![CDATA[Confirm publisher and license]]></summary>
+          <description><![CDATA[Publisher `machineblocks` and license `Apache-2.0` are assumptions. Confirm both and update vscode:MachineBlocksExtension and `package.json` if they change. The `LICENSE` file carries the Apache License 2.0 text that matches `license`.]]></description>
         </core:Todos.Todo>
         <core:Todos.Todo bml:id="engineUpdates">
           <summary><![CDATA[Update and clean up installed geometry engines]]></summary>

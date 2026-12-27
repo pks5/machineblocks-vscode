@@ -1,0 +1,105 @@
+<vscode:ProjectCommands xmlns="http://blockml.org/bml"
+  xmlns:vscode="com.machineblocks.vscode"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    Command Palette commands that run machineblocks init and machineblocks update
+  </is>
+  <isnot>
+    A reimplementation of the MachineBlocks CLI, or a wrapper around blockml init and blockml update
+  </isnot>
+  <documentation>
+    <![CDATA[
+    The add-on exposes the MachineBlocks host CLI commands init and update in the VS Code
+    Command Palette. Each command runs the `@machineblocks/cli` that the add-on ships, with
+    that CLI as the version source. The add-on does not spawn `npx` and does not call
+    `blockml init` or `blockml update`.
+
+    The CLI commands themselves stay as `@machineblocks/cli` defines them: init scaffolds a
+    BlockML project, records the MachineBlocks profile and writes a default ConfigSet; update
+    points `@machineblocks/cli`, `@machineblocks/scad-render-target`, `@machineblocks/core`,
+    `@machineblocks/scad-library`, `@blockml/cli` and `@blockml/core` at this CLI's versions.
+    Both run `npm install` unless `--no-install` is passed. The add-on uses the CLI defaults:
+    source directory `blocks`, and npm install runs.
+
+    ## Commands
+
+    - `initCommand` (`machineblocks.init`, MachineBlocks: Initialize Project) runs
+      `machineblocks init <package-fqn>` in a folder the user chooses.
+    - `updateCommand` (`machineblocks.update`, MachineBlocks: Update Project) runs
+      `machineblocks update` in a folder the user chooses.
+
+    Both commands are registered when the add-on activates, including when the BlockML preview
+    API is unavailable. Activation events include `onCommand` for each id so the Command Palette
+    can start the add-on in a folder that has no BML file open.
+
+    ## Folder
+
+    The working directory of the CLI is a folder on disk:
+
+    1. When the window has one workspace folder, that folder.
+    2. When it has several, a picker of those folders.
+    3. When it has none, a folder dialog.
+
+    Cancelling the picker or the dialog stops the command and writes nothing.
+
+    ## Initialize Project
+
+    After the folder is known, the add-on asks for the package FQN. The value is a dotted
+    package identifier, not a Library FQN. An empty or cancelled input stops the command.
+    The add-on then runs init with that FQN in the chosen folder.
+
+    ## Update Project
+
+    After the folder is known, the add-on runs update in that folder. A folder whose
+    `package.json` is missing or has no `blockml` key fails the same way the CLI fails.
+
+    ## Running the CLI
+
+    The CLI process is a child of the extension host: the host Node executable runs the
+    shipped `cli.js` of `@machineblocks/cli` with the chosen folder as the working directory.
+    Standard output and standard error go to the MachineBlocks output channel. A progress
+    notification stays open until the process exits. Exit code 0 shows an information message;
+    any other exit code shows an error message with the last printed line.
+
+    Init and update spawn `npm install` and can run for a long time, so they do not run on
+    the extension host thread. Only one of these commands runs at a time; a second invocation
+    while one is running reports that and does not start another process.
+    ]]>
+  </documentation>
+  <references>
+    <see type="vscode:MachineBlocksExtension" relation="Requires">
+      Manifest entries that contribute the two commands.
+    </see>
+  </references>
+  <properties>
+    <initCommand type="type:Text">
+      <value>machineblocks.init</value>
+      <documentation>
+        Command Palette id that runs machineblocks init.
+      </documentation>
+    </initCommand>
+    <updateCommand type="type:Text">
+      <value>machineblocks.update</value>
+      <documentation>
+        Command Palette id that runs machineblocks update.
+      </documentation>
+    </updateCommand>
+    <cliPackage type="type:Text">
+      <value>@machineblocks/cli</value>
+      <documentation>
+        npm package whose shipped CLI binary the commands run.
+      </documentation>
+    </cliPackage>
+    <cliBin type="type:Text">
+      <value>dist/cli.js</value>
+      <documentation>
+        Path of the CLI binary inside cliPackage.
+      </documentation>
+    </cliBin>
+  </properties>
+</vscode:ProjectCommands>

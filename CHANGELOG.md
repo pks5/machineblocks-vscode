@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- `LICENSE` file with the Apache License 2.0 text.
+- Marketplace icon: `icons/machineblocks.png`.
+- Command Palette commands **MachineBlocks: Initialize Project** and **MachineBlocks: Update Project**
+  run `machineblocks init` and `machineblocks update` of the shipped `@machineblocks/cli`.
 - The selected geometry engine decides the render target the add-on compiles with, on save and for
   previews. Compile results are kept in memory per target.
 - `@machineblocks/cli` 3.0.3 and geometry engine packages from 3.0.3 on. An older installed OpenSCAD

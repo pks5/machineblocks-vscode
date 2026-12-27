@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { activate, deactivate } from "../src/extension";
-import { Uri, createTextDocument, extensions, languages, mock, outputLines, window } from "./mocks/vscode";
+import { INIT_COMMAND, UPDATE_COMMAND } from "../src/projectCommands";
+import { Uri, commands, createTextDocument, extensions, languages, mock, outputLines, window } from "./mocks/vscode";
 import { writePackage } from "./engineFixtures";
 import { ENGINE, error, fakeApi, fakeCompiler, report } from "./helpers";
 
@@ -29,6 +30,7 @@ describe("activate", () => {
     expect(window.showErrorMessage).toHaveBeenCalledWith(
       "MachineBlocks needs the BlockML extension (blockml.blockml).",
     );
+    expect([...commands.handlers.keys()]).toEqual([INIT_COMMAND, UPDATE_COMMAND]);
   });
 
   it("refuses an unsupported API version", async () => {

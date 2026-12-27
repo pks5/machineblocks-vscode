@@ -146,7 +146,14 @@ const configuration = new Map<string, unknown>();
 const documentSaved = new EventEmitter<MockTextDocument>();
 const configurationChanged = new EventEmitter<{ affectsConfiguration(section: string): boolean }>();
 
+export interface MockWorkspaceFolder {
+  uri: Uri;
+  name: string;
+  index: number;
+}
+
 export const workspace = {
+  workspaceFolders: undefined as MockWorkspaceFolder[] | undefined,
   getConfiguration: (section: string) => ({
     get: <T>(key: string, fallback: T): T => {
       const fullKey = `${section}.${key}`;
@@ -192,12 +199,33 @@ export const workspace = {
 
 export const outputLines: string[] = [];
 
+export enum ProgressLocation {
+  SourceControl = 1,
+  Window = 10,
+  Notification = 15,
+}
+
 export const window = {
   showErrorMessage: vi.fn(async () => undefined),
+  showInformationMessage: vi.fn(async () => undefined),
+  showWarningMessage: vi.fn(async () => undefined),
+  showInputBox: vi.fn(async () => undefined as string | undefined),
+  showQuickPick: vi.fn(async () => undefined as unknown),
+  showOpenDialog: vi.fn(async () => undefined as Uri[] | undefined),
+  withProgress: vi.fn(async (_options: unknown, task: () => Promise<unknown>) => task()),
   createOutputChannel: vi.fn((_name: string) => ({
     appendLine: (line: string) => outputLines.push(line),
+    show: vi.fn(),
     dispose: vi.fn(),
   })),
+};
+
+export const commands = {
+  handlers: new Map<string, (...args: unknown[]) => unknown>(),
+  registerCommand: vi.fn((id: string, handler: (...args: unknown[]) => unknown) => {
+    commands.handlers.set(id, handler);
+    return new Disposable(() => commands.handlers.delete(id));
+  }),
 };
 
 export const languages = {
@@ -230,11 +258,20 @@ export const mock = {
       affectsConfiguration: (candidate: string) => candidate === section || section.startsWith(`${candidate}.`),
     });
   },
+  setWorkspaceFolders(paths: string[] | undefined): void {
+    workspace.workspaceFolders = paths?.map((fsPath, index) => ({
+      uri: Uri.file(fsPath),
+      name: fsPath.split("/").at(-1) ?? fsPath,
+      index,
+    }));
+  },
   reset(): void {
     configuration.clear();
     files.clear();
     outputLines.length = 0;
     languages.collections.length = 0;
     extensions.registry.clear();
+    commands.handlers.clear();
+    workspace.workspaceFolders = undefined;
   },
 };

@@ -1,0 +1,34 @@
+<contrib:Command xmlns="http://blockml.org/bml"
+  xmlns:contrib="com.machineblocks.vscode.contribution"
+  xmlns:core="org.blockml.bml.core"
+  xmlns:type="org.blockml.bml.type">
+
+  <baseType>
+    core:Block
+  </baseType>
+  <is>
+    A command the add-on contributes to the Command Palette
+  </is>
+  <documentation>
+    One entry of contributes.commands in the add-on package.json. The Command Palette shows
+    category and title together, for example MachineBlocks: Initialize Project. command is the
+    id the add-on registers with vscode.commands.registerCommand.
+  </documentation>
+  <properties>
+    <command type="type:Text">
+      <documentation>
+        Globally unique command id, prefixed with machineblocks.
+      </documentation>
+    </command>
+    <title type="type:Text">
+      <documentation>
+        Title shown in the Command Palette after the category.
+      </documentation>
+    </title>
+    <category type="type:Text">
+      <documentation>
+        Category shown before the title in the Command Palette.
+      </documentation>
+    </category>
+  </properties>
+</contrib:Command>

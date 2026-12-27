@@ -23,6 +23,7 @@ import {
   PERSIST_COMPILE_OUTPUT_SETTING,
   persistCompileOutput,
 } from "./settings";
+import { ProjectCommands, type RunCli } from "./projectCommands";
 import { MODEL_RENDERER_ID, PRESETS_RENDERER_ID } from "./shared/protocol";
 
 export const BLOCKML_EXTENSION_ID = "blockml.blockml";
@@ -31,12 +32,21 @@ const SUPPORTED_API_VERSION: SupportedApiVersion = 1;
 export interface ActivateOptions {
   createCompiler?: (log: (line: string) => void) => Compiler;
   engineOptions?: Omit<GeometryEnginesOptions, "storageDir" | "log">;
+  runCli?: RunCli;
 }
 
 export async function activate(context: ExtensionContext, options: ActivateOptions = {}): Promise<void> {
   const output = window.createOutputChannel("MachineBlocks");
   context.subscriptions.push(output);
   const log = (line: string) => output.appendLine(`[${new Date().toISOString()}] ${line}`);
+
+  const projectCommands = new ProjectCommands({
+    extensionPath: context.extensionPath,
+    log,
+    showOutput: () => output.show(),
+    runCli: options.runCli,
+  });
+  context.subscriptions.push(...projectCommands.register());
 
   const blockml = extensions.getExtension<BlockmlExtensionApi>(BLOCKML_EXTENSION_ID);
   if (!blockml) {

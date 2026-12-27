@@ -17,7 +17,7 @@
   <documentation>
     <![CDATA[
     SSOT for the identity and the contributions in the add-on `package.json`; a parity test keeps
-    both in sync.
+    both in sync. The Marketplace icon is `icon` (`icons/machineblocks.png`).
 
     The add-on depends on the BlockML extension (`blockml.blockml`), which owns the language
     server, the preview webview, its commands, menus, refresh and error banners. The add-on
@@ -28,7 +28,9 @@
     - compiling on save (vscode:CompileOnSave) with its setting;
     - the persist setting of vscode:CompileOutput;
     - the geometry engine settings and the catalog of vscode:GeometryEngine entries, installed
-      on first use (vscode:EngineInstallation).
+      on first use (vscode:EngineInstallation);
+    - Command Palette commands that run `machineblocks init` and `machineblocks update`
+      (vscode:ProjectCommands).
 
     The add-on is render-agnostic (vscode:RenderAgnostic): it ships no geometry engine and
     knows engines only through their contract. OpenSCAD WASM (`openscad-wasm`) is the first
@@ -55,6 +57,9 @@
     </see>
     <see type="vscode:EngineInstallation" relation="Requires">
       The selected engine that prepares and renders the previews.
+    </see>
+    <see type="vscode:ProjectCommands" relation="Requires">
+      Command Palette commands for machineblocks init and machineblocks update.
     </see>
   </references>
   <properties>
@@ -103,10 +108,17 @@
     <license type="type:Text">
       <value>Apache-2.0</value>
       <documentation>
-        License of the add-on. It ships no geometry engine; installed engines keep their own
-        licenses.
+        License of the add-on. The full text is in the `LICENSE` file. It ships no geometry
+        engine; installed engines keep their own licenses.
       </documentation>
     </license>
+    <icon type="type:FilePath">
+      <value>icons/machineblocks.png</value>
+      <documentation>
+        Marketplace and Extensions view icon. VS Code requires a PNG of at least 128×128 pixels;
+        the SVG in the same folder is the source artwork and is not packaged.
+      </documentation>
+    </icon>
   </properties>
   <aggregations>
     <extensionDependencies type="type:TextEntity[]">
@@ -129,9 +141,12 @@
     <activationEvents type="type:TextEntity[]">
       <composition>
         <type:TextEntity value="onLanguage:bml" />
+        <type:TextEntity value="onCommand:machineblocks.init" />
+        <type:TextEntity value="onCommand:machineblocks.update" />
       </composition>
       <documentation>
-        Activation for compiling on save. The BlockML extension activates the add-on itself
+        Activation for compiling on save and for the Command Palette commands of
+        vscode:ProjectCommands. The BlockML extension activates the add-on itself
         before it calls prepare or runs an action.
       </documentation>
     </activationEvents>
@@ -172,6 +187,23 @@
         contributes.configuration.properties.
       </documentation>
     </settings>
+    <commands type="contrib:Command[]">
+      <composition>
+        <contrib:Command bml:id="initProject">
+          <command>machineblocks.init</command>
+          <title>Initialize Project</title>
+          <category>MachineBlocks</category>
+        </contrib:Command>
+        <contrib:Command bml:id="updateProject">
+          <command>machineblocks.update</command>
+          <title>Update Project</title>
+          <category>MachineBlocks</category>
+        </contrib:Command>
+      </composition>
+      <documentation>
+        contributes.commands. vscode:ProjectCommands runs the matching CLI command.
+      </documentation>
+    </commands>
     <geometryEngines type="vscode:GeometryEngine[]">
       <composition>
         <vscode:GeometryEngine bml:id="openScadWasm">
