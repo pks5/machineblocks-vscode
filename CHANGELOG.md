@@ -8,6 +8,8 @@
 - Marketplace icon: `icons/machineblocks.png`.
 - Command Palette commands **MachineBlocks: Initialize Project** and **MachineBlocks: Update Project**
   run `machineblocks init` and `machineblocks update` of the shipped `@machineblocks/cli`.
+  Initialize Project first asks for the reverse-domain package, for example `com.acme.myproject`,
+  and explains that it becomes the namespace of the project's Blocks.
 - The selected geometry engine decides the render target the add-on compiles with, on save and for
   previews. Compile results are kept in memory per target.
 - `@machineblocks/cli` 3.0.3 and geometry engine packages from 3.0.3 on. An older installed OpenSCAD

@@ -2,7 +2,7 @@
   "name": "machineblocks-vscode",
   "displayName": "MachineBlocks",
   "description": "MachineBlocks add-on for BlockML: compiles Blocks and previews them in 3D with the selected geometry engine, with STL and 3MF export. The engine is installed on first use; OpenSCAD WASM is the reference engine.",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "publisher": "machineblocks",
   "license": "Apache-2.0",
   "icon": "icons/machineblocks.png",

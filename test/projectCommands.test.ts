@@ -70,13 +70,24 @@ describe("askPackageFqn", () => {
   beforeEach(() => mock.reset());
 
   it("returns a trimmed valid FQN", async () => {
-    window.showInputBox.mockImplementationOnce(async (options?: { validateInput?: (value: string) => string | undefined }) => {
-      expect(options?.validateInput?.("")).toBe("Enter a package FQN.");
-      expect(options?.validateInput?.("nope")).toBe("Use a dotted package identifier, not a Library FQN.");
-      expect(options?.validateInput?.("com.example.project")).toBeUndefined();
-      return "  com.example.project  ";
-    });
-    await expect(askPackageFqn()).resolves.toBe("com.example.project");
+    window.showInputBox.mockImplementationOnce(
+      async (options?: {
+        prompt?: string;
+        placeHolder?: string;
+        validateInput?: (value: string) => string | undefined;
+      }) => {
+        expect(options?.prompt).toContain("Reverse-domain package");
+        expect(options?.prompt).toContain("com.acme.myproject");
+        expect(options?.placeHolder).toBe("com.acme.myproject");
+        expect(options?.validateInput?.("")).toBe(
+          "Enter a reverse-domain package, for example com.acme.myproject.",
+        );
+        expect(options?.validateInput?.("nope")).toBe("Use a dotted package identifier, not a Library FQN.");
+        expect(options?.validateInput?.("com.acme.myproject")).toBeUndefined();
+        return "  com.acme.myproject  ";
+      },
+    );
+    await expect(askPackageFqn()).resolves.toBe("com.acme.myproject");
   });
 
   it("returns undefined when the input is cancelled or invalid", async () => {
@@ -100,13 +111,34 @@ describe("ProjectCommands", () => {
 
   it("runs machineblocks init with the chosen folder and package FQN", async () => {
     mock.setWorkspaceFolders(["/ws/project"]);
-    window.showInputBox.mockResolvedValueOnce("com.example.project");
+    window.showInputBox.mockResolvedValueOnce("com.acme.myproject");
     const { project, runCli, log, showOutput } = services();
     await project.initializeProject();
-    expect(runCli).toHaveBeenCalledWith(["init", "com.example.project"], "/ws/project");
+    expect(window.showInputBox).toHaveBeenCalled();
+    expect(runCli).toHaveBeenCalledWith(["init", "com.acme.myproject"], "/ws/project");
     expect(showOutput).toHaveBeenCalled();
-    expect(log).toHaveBeenCalledWith("machineblocks init com.example.project (/ws/project)");
+    expect(log).toHaveBeenCalledWith("machineblocks init com.acme.myproject (/ws/project)");
     expect(window.showInformationMessage).toHaveBeenCalledWith("Initializing MachineBlocks project finished.");
+  });
+
+  it("asks for the reverse-domain package before the folder", async () => {
+    mock.setWorkspaceFolders(["/ws/a", "/ws/b"]);
+    const order: string[] = [];
+    window.showInputBox.mockImplementationOnce(async () => {
+      order.push("package");
+      return "com.acme.myproject";
+    });
+    window.showQuickPick.mockImplementationOnce(async () => {
+      order.push("folder");
+      return {
+        label: "b",
+        folder: { uri: Uri.file("/ws/b"), name: "b", index: 1 },
+      };
+    });
+    const { project, runCli } = services();
+    await project.initializeProject();
+    expect(order).toEqual(["package", "folder"]);
+    expect(runCli).toHaveBeenCalledWith(["init", "com.acme.myproject"], "/ws/b");
   });
 
   it("runs machineblocks update in the chosen folder", async () => {
@@ -119,14 +151,17 @@ describe("ProjectCommands", () => {
 
   it("does nothing when the folder or the package FQN is cancelled", async () => {
     mock.setWorkspaceFolders(["/ws/a", "/ws/b"]);
+    window.showInputBox.mockResolvedValueOnce(undefined);
     window.showQuickPick.mockResolvedValue(undefined);
     const { project, runCli } = services();
     await project.initializeProject();
+    expect(window.showQuickPick).not.toHaveBeenCalled();
     await project.updateProject();
     expect(runCli).not.toHaveBeenCalled();
 
-    mock.setWorkspaceFolders(["/ws/project"]);
-    window.showInputBox.mockResolvedValueOnce(undefined);
+    mock.setWorkspaceFolders(["/ws/a", "/ws/b"]);
+    window.showInputBox.mockResolvedValueOnce("com.acme.myproject");
+    window.showQuickPick.mockResolvedValueOnce(undefined);
     await project.initializeProject();
     expect(runCli).not.toHaveBeenCalled();
   });

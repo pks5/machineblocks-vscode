@@ -44,11 +44,13 @@ export async function pickProjectFolder(): Promise<string | undefined> {
 export async function askPackageFqn(): Promise<string | undefined> {
   const value = await window.showInputBox({
     title: "Initialize MachineBlocks Project",
-    prompt: "Package FQN, for example com.example.project",
+    prompt:
+      "Reverse-domain package of this project, for example com.acme.myproject. It becomes the namespace of the project's Blocks. Use a dotted identifier, not a Library name.",
+    placeHolder: "com.acme.myproject",
     validateInput: (input) => {
       const trimmed = input.trim();
       if (trimmed.length === 0) {
-        return "Enter a package FQN.";
+        return "Enter a reverse-domain package, for example com.acme.myproject.";
       }
       if (!isPackageFqn(trimmed)) {
         return "Use a dotted package identifier, not a Library FQN.";
@@ -73,12 +75,12 @@ export class ProjectCommands {
   }
 
   async initializeProject(): Promise<void> {
-    const folder = await pickProjectFolder();
-    if (!folder) {
-      return;
-    }
     const packageFqn = await askPackageFqn();
     if (!packageFqn) {
+      return;
+    }
+    const folder = await pickProjectFolder();
+    if (!folder) {
       return;
     }
     await this.run(["init", packageFqn], folder, "Initializing MachineBlocks project");

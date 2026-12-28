@@ -28,8 +28,9 @@
 
     ## Commands
 
-    - `initCommand` (`machineblocks.init`, MachineBlocks: Initialize Project) runs
-      `machineblocks init <package-fqn>` in a folder the user chooses.
+    - `initCommand` (`machineblocks.init`, MachineBlocks: Initialize Project) first asks for
+      the reverse-domain package FQN, then runs `machineblocks init <package-fqn>` in a folder
+      the user chooses.
     - `updateCommand` (`machineblocks.update`, MachineBlocks: Update Project) runs
       `machineblocks update` in a folder the user chooses.
 
@@ -49,9 +50,13 @@
 
     ## Initialize Project
 
-    After the folder is known, the add-on asks for the package FQN. The value is a dotted
-    package identifier, not a Library FQN. An empty or cancelled input stops the command.
-    The add-on then runs init with that FQN in the chosen folder.
+    The add-on first opens an input box for the package FQN. The prompt explains that the
+    value is a reverse-domain package identifier, for example `com.acme.myproject`, and that
+    it becomes the namespace of the project's Blocks. The value is a dotted package
+    identifier, not a Library FQN. An empty or cancelled input stops the command.
+
+    After the package FQN is known, the folder is chosen as described above. The add-on then
+    runs init with that FQN in the chosen folder.
 
     ## Update Project
 

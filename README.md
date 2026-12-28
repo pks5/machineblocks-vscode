@@ -41,9 +41,11 @@ which run `machineblocks init` and `machineblocks update` of the shipped `@machi
   the geometry engine are listed in the preview and in the Problems view, with the engine id as
   source.
 - The camera, the selected preset and the customizer values survive refreshes of the preview.
-- **Initialize Project** (`machineblocks.init`): choose a folder, enter a package FQN, and the
-  add-on runs `machineblocks init` there. The CLI scaffolds a BlockML project, records the
-  MachineBlocks profile, writes a default ConfigSet, and runs `npm install`.
+- **Initialize Project** (`machineblocks.init`): enter a reverse-domain package such as
+  `com.acme.myproject`, choose a folder, and the add-on runs `machineblocks init` there. The
+  input box explains that this value becomes the namespace of the project's Blocks. The CLI
+  scaffolds a BlockML project, records the MachineBlocks profile, writes a default ConfigSet,
+  and runs `npm install`.
 - **Update Project** (`machineblocks.update`): choose a folder and the add-on runs
   `machineblocks update` there. The CLI points the MachineBlocks and BlockML package versions
   at the versions of the CLI the add-on ships, then runs `npm install`.
