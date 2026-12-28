@@ -38,7 +38,9 @@
 
     Companions: `package.json` (manifest), `LICENSE` (Apache License 2.0), `src/` (TypeScript
     host and webview), `media/` (built webview bundle), `icons/machineblocks.png` (Marketplace
-    icon), `test/` (Vitest, including a parity test between this model and `package.json`).
+    icon), `scripts/vbump.mjs` (sets the extension version in `package.json` and
+    vscode:MachineBlocksExtension together), `test/` (Vitest, including a parity test between
+    this model and `package.json`).
     ]]>
   </documentation>
   <references>

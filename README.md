@@ -123,6 +123,7 @@ npm run build        # out/ (extension host) and media/preview.js (webview)
 npm test             # Vitest
 npm run test:coverage
 npx blockml validate # the BML model in blocks/ is the source of truth
+npm run vbump:patch  # sets package.json and MachineBlocksExtension.bml together
 ```
 
 Run the add-on with the BlockML extension in an Extension Development Host:

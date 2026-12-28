@@ -133,7 +133,11 @@
     "package": "npx --yes @vscode/vsce package",
     "validate": "blockml validate",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "vbump": "node scripts/vbump.mjs",
+    "vbump:major": "node scripts/vbump.mjs major",
+    "vbump:minor": "node scripts/vbump.mjs minor",
+    "vbump:patch": "node scripts/vbump.mjs patch"
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",
