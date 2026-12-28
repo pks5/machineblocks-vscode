@@ -14,19 +14,23 @@
   </isnot>
   <documentation>
     <![CDATA[
-    Like `.java` → `.class`: saving a renderable BML file compiles its MachineBlocks output
-    (today `.scad` for Blocks and Sets and `.json` at the path of T for `BlockPresets(T)`).
-    The compile always runs with `write: false` and the result is kept in memory
-    (vscode:CompileOutput). When `machineblocks.persistCompileOutput` is true, the same result
-    is then written to the project's output directory. ConfigSets are not renderable and are
-    not compiled on save; their output is compiled when a preview needs it
-    (vtype:PreparedModel), and saving a ConfigSet does not refresh previews.
+    Like `.java` → `.class`: saving a compilable BML file compiles its MachineBlocks output
+    (today `.scad` for Blocks, Sets and ConfigSets and `.json` at the path of T for
+    `BlockPresets(T)`). The compile always runs with `write: false` and the result is kept in
+    memory (vscode:CompileOutput). When `machineblocks.persistCompileOutput` is true, the same
+    result is then written to the project's output directory.
+
+    Compilable on save is broader than a 3D preview. `ConfigSet` and `BlockPresets` extend
+    `com.machineblocks.bml.core.Block`, so saving them compiles their output. ConfigSets have
+    no MachineBlocks 3D preview; the generic Block overview of the BlockML extension applies.
+    A preview that imported the ConfigSet still needs the new output (vtype:PreparedModel).
 
     ## Trigger
 
     `workspace.onDidSaveTextDocument` for documents with language id `bml`, while the setting
     `settingKey` is true. `getBlockInfo` of the BlockML extension decides: the file is compiled
-    when its `baseTypeChain` contains one of `renderableBaseTypes`.
+    when its `baseTypeChain` contains one of `renderableBaseTypes`. ConfigSets match because
+    their chain contains `com.machineblocks.bml.core.Block`.
 
     ## Call
 
@@ -51,9 +55,10 @@
 
     - `refreshPreviews(uri)` for the saved file.
     - Every other preview the add-on currently serves has its compiles repeated and is
-      refreshed, so changes to base Blocks become visible. The add-on learns previews and their
-      compiles in `prepare` and forgets a preview when its webview reports that it was disposed
-      or when a refresh no longer reaches `prepare`.
+      refreshed, so changes to base Blocks, ConfigSets and other imported definitions become
+      visible. The add-on learns previews and their compiles in `prepare` and forgets a preview
+      when its webview reports that it was disposed or when a refresh no longer reaches
+      `prepare`.
     - Diagnostics with an origin in `reportedOrigins` go to the DiagnosticCollection
       `diagnosticCollection`, grouped by their source file. Other origins (`validate`,
       `bootstrap`) are already reported by the BlockML language server.

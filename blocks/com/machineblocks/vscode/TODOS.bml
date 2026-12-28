@@ -58,10 +58,6 @@ Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbui
           <summary><![CDATA[Turn the Extension Development Host check into a repeatable test]]></summary>
           <description><![CDATA[The manual test was driven by a temporary script through `--extensionTestsPath` (open previews, run downloads through the simple file dialog, save with an error, take window screenshots). Add it as a proper integration test (for example with `@vscode/test-electron` or `@vscode/test-cli`) against a fixture project, with an npm script. Cover also: switching presets, the camera kept across refreshes, closing previews, and compileOnSave set to false.]]></description>
         </core:Todos.Todo>
-        <core:Todos.Todo bml:id="configSetSave">
-          <summary><![CDATA[Recompile and refresh previews when a ConfigSet is saved]]></summary>
-          <description><![CDATA[ConfigSets are not renderable, so saving one compiles nothing and open previews keep using the old ConfigSet `.scad`. Previews already track the ConfigSet compile as one of their jobs (vtype:PreparedModel); saving a file whose definition is such a job could rerun the affected previews. Decide in vscode:CompileOnSave, then implement.]]></description>
-        </core:Todos.Todo>
         <core:Todos.Todo bml:id="duplicateCompiles">
           <summary><![CDATA[Avoid compiling the same Block twice after a save]]></summary>
           <description><![CDATA[After saving Brick.bml, the save compiles `file:Brick.bml` and the open BrickPresets preview compiles `selector:…Brick` again, because job keys differ for file and selector of the same definition. Map both to one key (FQN of the file's root definition, available from `getBlockInfo`) so each definition is compiled once per save. Each compile costs about 1.6 s.]]></description>

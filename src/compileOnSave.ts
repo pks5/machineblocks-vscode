@@ -6,6 +6,7 @@ import { findProjectRoot } from "./project";
 import { COMPILE_ON_SAVE_SETTING, compileOnSaveEnabled } from "./settings";
 
 export { COMPILE_ON_SAVE_SETTING };
+/** Base types that make a BML file compilable on save. ConfigSet and BlockPresets extend Block. */
 export const RENDERABLE_BASE_TYPES: readonly string[] = [
   "com.machineblocks.bml.core.Block",
   "com.machineblocks.bml.core.Set",
@@ -18,7 +19,7 @@ export function isRenderable(info: BlockInfo | undefined): boolean {
   );
 }
 
-/** Compiles renderable BML files on save and refreshes the previews that depend on them. */
+/** Compiles BML files whose chain contains Block or Set, then refreshes dependent previews. */
 export class CompileOnSave implements Disposable {
   private readonly subscription: Disposable;
 

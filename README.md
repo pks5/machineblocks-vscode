@@ -33,10 +33,11 @@ which run `machineblocks init` and `machineblocks update` of the shipped `@machi
   The same downloads remain available as **Download STL** / **Download 3MF** in the preview's
   title bar. Both save the rendered model (for presets: the selected parameter set; for the
   customizer: the edited values). The file name is the Block name, plus the preset name.
-- **Compile on save**: saving a Block or Set compiles it with `@machineblocks/cli` into memory, then
-  refreshes its preview and the other open MachineBlocks previews, so changes to base Blocks show up.
-  Compiling runs in a worker thread. `machineblocks.persistCompileOutput` decides whether the compile
-  is also written to the project's output directory.
+- **Compile on save**: saving a Block, Set or ConfigSet compiles it with `@machineblocks/cli` into
+  memory, then refreshes its preview and the other open MachineBlocks previews, so changes to base
+  Blocks and ConfigSets show up. ConfigSets have no 3D preview; saving one still updates the Blocks
+  that import it. Compiling runs in a worker thread. `machineblocks.persistCompileOutput` decides
+  whether the compile is also written to the project's output directory.
 - Compile errors appear in the Problems view (collection `machineblocks`); errors and warnings of
   the geometry engine are listed in the preview and in the Problems view, with the engine id as
   source.
@@ -96,7 +97,7 @@ another engine must be a dependency of the project. The setting applies to VS Co
 
 - The first preview of a Block can also compile definitions the engine asks for (OpenSCAD WASM:
   generated files the `.scad` imports, such as the ConfigSet, child and part types), each in its
-  own compile of about 2 s. Saving a ConfigSet does not recompile or refresh previews.
+  own compile of about 2 s.
 - Engine updates within the version range are not installed while a matching version is present.
 - Limitations of OpenSCAD WASM itself (fonts, assets loaded by computed path) are documented in
   its package.

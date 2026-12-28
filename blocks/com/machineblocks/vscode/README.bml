@@ -21,8 +21,8 @@
     - `GeometryEngine` — the catalog of known engines; today OpenSCAD WASM.
     - `EngineInstallation` — how the selected engine is found, installed and loaded.
     - `CompileOutput` — compile result kept in memory; optional write to the filesystem.
-    - `CompileOnSave` — compiles saved Blocks and Sets with `@machineblocks/cli` and refreshes
-      affected previews.
+    - `CompileOnSave` — compiles saved Blocks, Sets and ConfigSets with `@machineblocks/cli`
+      and refreshes affected previews.
     - `ProjectCommands` — Command Palette commands for `machineblocks init` and
       `machineblocks update`.
     - `contribution.PreviewRenderer`, `contribution.PreviewAction`, `contribution.Setting`,
