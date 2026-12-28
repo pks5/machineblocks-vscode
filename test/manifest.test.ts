@@ -82,6 +82,10 @@ describe("MachineBlocksExtension.bml and package.json", () => {
     expect(manifest.engines.vscode).toBe(property("enginesVscode"));
     expect(manifest.main).toBe(property("main"));
     expect(manifest.license).toBe(property("license"));
+    expect(manifest.repository).toEqual({
+      type: property("repositoryType"),
+      url: property("repositoryUrl"),
+    });
     expect(manifest.icon).toBe(property("icon"));
   });
 

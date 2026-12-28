@@ -17,7 +17,8 @@
   <documentation>
     <![CDATA[
     SSOT for the identity and the contributions in the add-on `package.json`; a parity test keeps
-    both in sync. The Marketplace icon is `icon` (`icons/machineblocks.png`).
+    both in sync. The Marketplace icon is `icon` (`icons/machineblocks.png`). The git repository
+    is `repositoryType` and `repositoryUrl`. License is Apache-2.0.
 
     The add-on depends on the BlockML extension (`blockml.blockml`), which owns the language
     server, the preview webview, its commands, menus, refresh and error banners. The add-on
@@ -116,6 +117,18 @@
         engine; installed engines keep their own licenses.
       </documentation>
     </license>
+    <repositoryType type="type:Text">
+      <value>git</value>
+      <documentation>
+        package.json repository.type.
+      </documentation>
+    </repositoryType>
+    <repositoryUrl type="type:URL">
+      <value>https://github.com/pks5/machineblocks-vscode.git</value>
+      <documentation>
+        package.json repository.url. vsce reads this field for the Marketplace listing.
+      </documentation>
+    </repositoryUrl>
     <icon type="type:FilePath">
       <value>icons/machineblocks.png</value>
       <documentation>

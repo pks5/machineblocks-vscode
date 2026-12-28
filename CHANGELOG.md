@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Saving a ConfigSet compiles it and refreshes open MachineBlocks previews that imported it.
+- Publisher `machineblocks` and license Apache-2.0 are confirmed. `package.json` names the
+  git repository `https://github.com/pks5/machineblocks-vscode.git`.
 - `npm run vbump:patch` (and major/minor) sets the extension version in `package.json` and
   `MachineBlocksExtension.bml` together.
 - **Download** button in the lower left of the 3D view: a menu offers STL and 3MF. The preview
