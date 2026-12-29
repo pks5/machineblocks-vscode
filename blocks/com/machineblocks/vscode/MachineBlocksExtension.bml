@@ -93,7 +93,7 @@
       </documentation>
     </description>
     <version type="type:Version">
-      <value>0.4.5</value>
+      <value>0.4.6</value>
       <documentation>
         Extension package version.
       </documentation>
