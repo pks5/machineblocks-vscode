@@ -56,7 +56,7 @@
     </packageName>
     <versionRange type="type:Text">
       <documentation>
-        Caret range of package versions this add-on version accepts, for example ^3.0.3.
+        Caret range of package versions this add-on version accepts, for example ^3.0.8.
       </documentation>
     </versionRange>
     <compileTarget type="type:Text">

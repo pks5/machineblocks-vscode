@@ -66,7 +66,7 @@ describe("installEngine", () => {
     await rm(storage, { recursive: true, force: true });
   });
 
-  function registry(tarball = npmTarball(), versions: Record<string, string | undefined> = { "3.0.3": undefined, "3.2.0": undefined, "4.0.0": undefined }) {
+  function registry(tarball = npmTarball(), versions: Record<string, string | undefined> = { "3.0.8": undefined, "3.2.0": undefined, "4.0.0": undefined }) {
     const integrity = `sha512-${createHash("sha512").update(tarball).digest("base64")}`;
     return vi.fn(async (url: string | URL | Request) => {
       if (String(url) === METADATA_URL) {
@@ -93,10 +93,10 @@ describe("installEngine", () => {
 
   it("refuses downloads that do not match their integrity or lack it", async () => {
     await expect(
-      installEngine(ENGINE, storage, { registry: REGISTRY, fetch: registry(npmTarball(), { "3.0.3": "sha512-AAAA" }) }),
+      installEngine(ENGINE, storage, { registry: REGISTRY, fetch: registry(npmTarball(), { "3.0.8": "sha512-AAAA" }) }),
     ).rejects.toThrow("does not match its integrity");
     await expect(
-      installEngine(ENGINE, storage, { registry: REGISTRY, fetch: registry(npmTarball(), { "3.0.3": "sha1-AAAA" }) }),
+      installEngine(ENGINE, storage, { registry: REGISTRY, fetch: registry(npmTarball(), { "3.0.8": "sha1-AAAA" }) }),
     ).rejects.toThrow("has no tarball with SHA-512 integrity");
   });
 
@@ -107,7 +107,7 @@ describe("installEngine", () => {
     await expect(
       installEngine(ENGINE, storage, {
         registry: REGISTRY,
-        fetch: registry(npmTarball(enginePackageFiles("openscad-wasm", "3.0.3", 2))),
+        fetch: registry(npmTarball(enginePackageFiles("openscad-wasm", "3.0.8", 2))),
       }),
     ).rejects.toThrow("uses geometry engine API version 2");
     expect(await readdir(storage)).toEqual([]);
@@ -116,7 +116,7 @@ describe("installEngine", () => {
   it("names the registry when there is no matching version or no network", async () => {
     await expect(
       installEngine(ENGINE, storage, { registry: REGISTRY, fetch: registry(npmTarball(), { "4.0.0": undefined }) }),
-    ).rejects.toThrow("has no published version matching ^3.0.3");
+    ).rejects.toThrow("has no published version matching ^3.0.8");
     const offline = vi.fn(async () => {
       throw new Error("getaddrinfo ENOTFOUND");
     }) as unknown as typeof fetch;
@@ -145,7 +145,7 @@ describe("GeometryEngines", () => {
   });
 
   it("installs once on first use, also for concurrent requests, and loads the host part", async () => {
-    const install = vi.fn(async () => writePackage(join(storage, "openscad-wasm@3.0.3")));
+    const install = vi.fn(async () => writePackage(join(storage, "openscad-wasm@3.0.8"), enginePackageFiles("openscad-wasm", "3.0.8")));
     const log = vi.fn();
     const engines = new GeometryEngines(options({ install, log }));
     const [first, second] = await Promise.all([engines.current(), engines.current()]);
@@ -154,14 +154,25 @@ describe("GeometryEngines", () => {
     expect(first).toMatchObject({
       id: "openscad-wasm",
       displayName: "OpenSCAD WASM",
-      version: "3.0.3",
-      root: join(storage, "openscad-wasm@3.0.3"),
-      webviewFile: join(storage, "openscad-wasm@3.0.3", "dist/webview.js"),
+      version: "3.0.8",
+      root: join(storage, "openscad-wasm@3.0.8"),
+      webviewFile: join(storage, "openscad-wasm@3.0.8", "dist/webview.js"),
     });
     await expect(
       first.host.prepareModel({ target: "t", rootDir: "/", files: [{ path: "B.scad", absolutePath: "/B.scad", rootFile: false }] }, {} as never),
     ).resolves.toEqual({ payload: { entry: "B.scad" }, warnings: [] });
-    expect(log).toHaveBeenCalledWith("installing @machineblocks/geometry-engine-openscad-wasm@^3.0.3");
+    expect(log).toHaveBeenCalledWith("installing @machineblocks/geometry-engine-openscad-wasm@^3.0.8");
+  });
+
+  it("installs when the only installed version is below the catalog range", async () => {
+    await writePackage(join(storage, "openscad-wasm@3.0.3"));
+    const install = vi.fn(async () =>
+      writePackage(join(storage, "openscad-wasm@3.0.8"), enginePackageFiles("openscad-wasm", "3.0.8")),
+    );
+    const engine = await new GeometryEngines(options({ install })).current();
+    expect(install).toHaveBeenCalledTimes(1);
+    expect(engine.version).toBe("3.0.8");
+    expect(engine.root).toBe(join(storage, "openscad-wasm@3.0.8"));
   });
 
   it("uses the highest installed matching version without installing", async () => {

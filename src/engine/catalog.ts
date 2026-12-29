@@ -15,7 +15,7 @@ export const GEOMETRY_ENGINES: readonly KnownEngine[] = [
     id: "openscad-wasm",
     displayName: "OpenSCAD WASM",
     packageName: "@machineblocks/geometry-engine-openscad-wasm",
-    versionRange: "^3.0.3",
+    versionRange: "^3.0.8",
     compileTarget: "machineblocks-v3-scad",
   },
 ];

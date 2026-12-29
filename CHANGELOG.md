@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Geometry engine packages from 3.0.8 on, so OpenSCAD WASM can load Liberation Sans and requested
+  system fonts. An older installed engine is replaced on first use.
 - Saving a ConfigSet compiles it and refreshes open MachineBlocks previews that imported it.
 - Publisher `machineblocks` and license Apache-2.0 are confirmed. `package.json` names the
   git repository `https://github.com/pks5/machineblocks-vscode.git`.

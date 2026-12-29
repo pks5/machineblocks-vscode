@@ -227,7 +227,7 @@
           <engineId>openscad-wasm</engineId>
           <displayName>OpenSCAD WASM</displayName>
           <packageName>@machineblocks/geometry-engine-openscad-wasm</packageName>
-          <versionRange>^3.0.3</versionRange>
+          <versionRange>^3.0.8</versionRange>
           <compileTarget>machineblocks-v3-scad</compileTarget>
         </vscode:GeometryEngine>
       </composition>

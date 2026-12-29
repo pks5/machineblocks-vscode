@@ -99,8 +99,8 @@ another engine must be a dependency of the project. The setting applies to VS Co
   generated files the `.scad` imports, such as the ConfigSet, child and part types), each in its
   own compile of about 2 s.
 - Engine updates within the version range are not installed while a matching version is present.
-- Limitations of OpenSCAD WASM itself (fonts, assets loaded by computed path) are documented in
-  its package.
+- Limitations of OpenSCAD WASM itself (assets loaded by computed path) are documented in its
+  package. From 3.0.8 on it ships Liberation Sans and loads requested desktop fonts.
 - The camera position is kept while a preview is open, but not when the preview is reopened.
 - The customizer needs a BlockML extension that provides type descriptions; with older versions
   every value is edited as JSON. Lists are always edited as JSON. For Sets the customizer has no
