@@ -81,8 +81,12 @@ The setting `machineblocks.geometryEngine` lists every engine the add-on knows; 
 have no dynamic choices. On activation and when the setting changes, the add-on looks for the
 selected engine in its global storage (`engines/<id>@<version>`) and otherwise installs the highest
 release of its package that matches the add-on's version range from `https://registry.npmjs.org`,
-after checking the package's SHA-512 integrity. Without network access the preview says so; set
-`machineblocks.geometryEnginePath` to a local package directory instead.
+after checking the package's SHA-512 integrity. When a matching version is already installed, the
+add-on looks for a newer matching release at most once a day and installs it when the registry
+offers one. If that check fails, the installed version stays in use. Versions that the catalog
+no longer accepts, and older versions of the same engine, are removed from global storage.
+Without network access the preview says so; set `machineblocks.geometryEnginePath` to a local
+package directory instead. A local package is not updated.
 
 An engine package declares `machineblocks.geometryEngine` in its `package.json` (contract
 `@machineblocks/geometry-engine`, API version 1): a host part that turns the compile into an
@@ -98,7 +102,6 @@ another engine must be a dependency of the project. The setting applies to VS Co
 - The first preview of a Block can also compile definitions the engine asks for (OpenSCAD WASM:
   generated files the `.scad` imports, such as the ConfigSet, child and part types), each in its
   own compile of about 2 s.
-- Engine updates within the version range are not installed while a matching version is present.
 - Limitations of OpenSCAD WASM itself (assets loaded by computed path) are documented in its
   package. From 3.0.8 on it ships Liberation Sans and loads requested desktop fonts.
 - The camera position is kept while a preview is open, but not when the preview is reopened.

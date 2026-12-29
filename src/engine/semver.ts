@@ -33,6 +33,16 @@ export function satisfiesCaret(version: string, range: string): boolean {
   return candidate.major === 0 && candidate.minor === 0 && candidate.patch === base.patch;
 }
 
+/** Negative when `left` is older, positive when newer; undefined when either is not a release version. */
+export function compareVersions(left: string, right: string): number | undefined {
+  const a = parse(left);
+  const b = parse(right);
+  if (!a || !b || a.prerelease || b.prerelease) {
+    return undefined;
+  }
+  return compare(a, b);
+}
+
 /** The highest version that matches the range. */
 export function highestMatching(versions: Iterable<string>, range: string): string | undefined {
   let best: { text: string; version: Version } | undefined;

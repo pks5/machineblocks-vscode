@@ -13,7 +13,7 @@
     How the add-on finds, installs and loads the selected geometry engine
   </is>
   <isnot>
-    A package manager; it installs one engine package without dependencies and never updates it
+    A package manager; it installs one engine package without dependencies
   </isnot>
   <documentation>
     <![CDATA[
@@ -28,7 +28,7 @@
        published. Its manifest id must be the selected engine id. No download happens.
     2. Otherwise the highest version installed under `<globalStorage>/<storageDirectory>/`
        whose directory is named `<engineId>@<version>` and whose version matches
-       `versionRange`.
+       `versionRange`, after the update check below.
     3. Otherwise the package is installed, then used.
 
     The package's `package.json` must declare `machineblocks.geometryEngine`
@@ -57,8 +57,34 @@
     and webview parts need (gdoc:EngineContract).
 
     Without network access, or when the registry fails, the message says so and names
-    `machineblocks.geometryEnginePath` as the alternative. Installed versions are never updated
-    or removed (vscode:TODOS).
+    `machineblocks.geometryEnginePath` as the alternative.
+
+    ## Updating
+
+    A local package from `machineblocks.geometryEnginePath` is never updated or replaced.
+
+    When a matching version is already installed, the add-on looks for a newer release at most
+    once per `updateCheckIntervalHours` (24). The last check time of each engine id is kept in
+    the extension's global state under `updateCheckStateKey` plus the engine id. The check runs
+    on activation and when a preview needs the engine; concurrent requests share one check.
+
+    - Metadata is read as for installing. The candidate is the highest release without
+      prerelease tag that matches `versionRange`.
+    - When that version is newer than the installed matching version, it is installed with the
+      same integrity check and extraction, then used.
+    - When the registry cannot be read, or the newer package cannot be installed, the installed
+      matching version stays in use and the failure is logged. The preview does not fail.
+    - The check time is recorded after a successful metadata read and after a failed check, so
+      an offline host does not query the registry on every preview.
+
+    ## Cleaning up
+
+    After an installation or a successful update check, and when the selected engine is loaded
+    from global storage, directories `<engineId>@<version>` are removed when no catalog entry
+    with that id accepts the version. That includes versions of engines the catalog no longer
+    lists. After a newer version of an engine is in use, older installed versions of that same
+    engine are removed as well. Temporary directories whose names start with `.tmp-` are left
+    to the installation that created them.
 
     ## Loading
 
@@ -131,5 +157,18 @@
         Directory under the add-on's global storage that holds the installed packages.
       </documentation>
     </storageDirectory>
+    <updateCheckIntervalHours type="type:Integer">
+      <value>24</value>
+      <documentation>
+        Hours between registry checks for a newer matching release of an installed engine.
+      </documentation>
+    </updateCheckIntervalHours>
+    <updateCheckStateKey type="type:Text">
+      <value>machineblocks.engineUpdateCheck</value>
+      <documentation>
+        Prefix of the global-state key that stores the last update-check time of an engine;
+        the engine id is appended.
+      </documentation>
+    </updateCheckStateKey>
   </properties>
 </vscode:EngineInstallation>

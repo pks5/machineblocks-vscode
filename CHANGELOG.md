@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Installed geometry engines are checked for a newer matching release at most once a day and
+  updated when the registry offers one. Versions the catalog no longer accepts, and older
+  versions of the same engine, are removed from global storage.
 - Geometry engine packages from 3.0.8 on, so OpenSCAD WASM can load Liberation Sans and requested
   system fonts. An older installed engine is replaced on first use.
 - Saving a ConfigSet compiles it and refreshes open MachineBlocks previews that imported it.

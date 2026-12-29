@@ -34,10 +34,6 @@
 
 Target: bundle `@machineblocks/cli` (ESM) into `out/compileWorker.js` with esbuild, keep only what cannot be bundled (the native `libxmljs2`, which `@blockml/cli` loads lazily for XSD validation only; check whether compile ever reaches it), and exclude `node_modules/**` in `.vscodeignore`. The BML libraries the CLI reads at run time (`blocks/` of the MachineBlocks and BlockML packages) must still be found: check how the CLI resolves them and ship them next to the worker if needed. Verify with the Extension Development Host test and compare VSIX size and compile time.]]></description>
         </core:Todos.Todo>
-        <core:Todos.Todo bml:id="engineUpdates">
-          <summary><![CDATA[Update and clean up installed geometry engines]]></summary>
-          <description><![CDATA[An installed engine version is used as long as it matches the catalog's `versionRange`; newer patch or minor releases are never fetched, and old versions are never removed from global storage. Decide when to look for newer versions (for example once per day while online), and remove versions no catalog range accepts. Model the rules in vscode:EngineInstallation first.]]></description>
-        </core:Todos.Todo>
         <core:Todos.Todo bml:id="engineInstallProgress">
           <summary><![CDATA[Show progress while an engine is installed]]></summary>
           <description><![CDATA[The first preview waits for the download (about 10 MB for OpenSCAD WASM) without visible progress; only the output channel logs it. Consider a progress notification or a status in the preview.]]></description>

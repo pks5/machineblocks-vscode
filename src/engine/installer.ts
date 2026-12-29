@@ -78,6 +78,20 @@ async function exists(directory: string): Promise<boolean> {
   }
 }
 
+async function readMetadata(engine: KnownEngine, options: InstallOptions): Promise<PackageMetadata> {
+  const registry = (options.registry ?? NPM_REGISTRY).replace(/\/+$/, "");
+  const fetchImpl = options.fetch ?? fetch;
+  return (await (
+    await download(fetchImpl, `${registry}/${engine.packageName.replace("/", "%2f")}`, `the metadata of ${engine.packageName}`)
+  ).json()) as PackageMetadata;
+}
+
+/** Highest published release of the engine package that matches its range. */
+export async function publishedEngineVersion(engine: KnownEngine, options: InstallOptions = {}): Promise<string | undefined> {
+  const versions = (await readMetadata(engine, options)).versions ?? {};
+  return highestMatching(Object.keys(versions), engine.versionRange);
+}
+
 /**
  * Installs the highest release of the engine package that matches its range into
  * `<storageDir>/<id>@<version>` and returns that directory.
@@ -85,13 +99,15 @@ async function exists(directory: string): Promise<boolean> {
 export async function installEngine(engine: KnownEngine, storageDir: string, options: InstallOptions = {}): Promise<string> {
   const registry = (options.registry ?? NPM_REGISTRY).replace(/\/+$/, "");
   const fetchImpl = options.fetch ?? fetch;
-  const metadata = (await (
-    await download(fetchImpl, `${registry}/${engine.packageName.replace("/", "%2f")}`, `the metadata of ${engine.packageName}`)
-  ).json()) as PackageMetadata;
+  const metadata = await readMetadata(engine, options);
   const versions = metadata.versions ?? {};
   const version = highestMatching(Object.keys(versions), engine.versionRange);
   if (!version) {
     throw new Error(`${engine.packageName} has no published version matching ${engine.versionRange}.`);
+  }
+  const target = path.join(storageDir, `${engine.id}@${version}`);
+  if (await exists(target)) {
+    return target;
   }
   const dist = versions[version]?.dist;
   const integrity = dist?.integrity?.split(/\s+/).find((entry) => entry.startsWith("sha512-"));
@@ -106,7 +122,6 @@ export async function installEngine(engine: KnownEngine, storageDir: string, opt
 
   await mkdir(storageDir, { recursive: true });
   const temporary = await mkdtemp(path.join(storageDir, ".tmp-"));
-  const target = path.join(storageDir, `${engine.id}@${version}`);
   try {
     for (const file of files) {
       const destination = path.join(temporary, ...file.path.split("/"));

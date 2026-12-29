@@ -13,7 +13,12 @@ import { AddonDiagnostics, DIAGNOSTIC_COLLECTION } from "./compile/diagnostics";
 import type { Compiler } from "./compile/types";
 import { WorkerCompiler } from "./compile/workerCompiler";
 import { CompileOnSave } from "./compileOnSave";
-import { ENGINE_STORAGE_DIRECTORY, GeometryEngines, type GeometryEnginesOptions } from "./engine/geometryEngines";
+import {
+  ENGINE_STORAGE_DIRECTORY,
+  ENGINE_UPDATE_CHECK_STATE_KEY,
+  GeometryEngines,
+  type GeometryEnginesOptions,
+} from "./engine/geometryEngines";
 import { findPresetCatalogs } from "./preview/presetCatalogs";
 import { PreviewTracker } from "./preview/previewTracker";
 import { ModelPreviewProvider, PresetsPreviewProvider } from "./preview/providers";
@@ -74,6 +79,10 @@ export async function activate(context: ExtensionContext, options: ActivateOptio
   const engines = new GeometryEngines({
     ...options.engineOptions,
     storageDir: path.join(context.globalStorageUri.fsPath, ENGINE_STORAGE_DIRECTORY),
+    updateChecks: options.engineOptions?.updateChecks ?? {
+      get: (engineId) => context.globalState.get<number>(`${ENGINE_UPDATE_CHECK_STATE_KEY}.${engineId}`),
+      set: (engineId, at) => context.globalState.update(`${ENGINE_UPDATE_CHECK_STATE_KEY}.${engineId}`, at),
+    },
     log,
   });
   engines.prefetch();

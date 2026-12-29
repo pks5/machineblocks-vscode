@@ -9,10 +9,17 @@ import { writePackage } from "./engineFixtures";
 import { ENGINE, error, fakeApi, fakeCompiler, report } from "./helpers";
 
 function context() {
+  const state = new Map<string, unknown>();
   return {
     subscriptions: [] as { dispose(): void }[],
     extensionPath: "/ext",
     globalStorageUri: Uri.file(join(tmpdir(), "mb-ext-storage-unused")),
+    globalState: {
+      get: <T>(key: string) => state.get(key) as T | undefined,
+      update: async (key: string, value: unknown) => {
+        state.set(key, value);
+      },
+    },
   };
 }
 

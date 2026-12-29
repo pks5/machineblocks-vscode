@@ -5,7 +5,11 @@ import { describe, expect, it } from "vitest";
 import { DIAGNOSTIC_COLLECTION, REPORTED_ORIGINS } from "../src/compile/diagnostics";
 import { COMPILE_ON_SAVE_SETTING, RENDERABLE_BASE_TYPES } from "../src/compileOnSave";
 import { DEFAULT_ENGINE_ID, GEOMETRY_ENGINES } from "../src/engine/catalog";
-import { ENGINE_STORAGE_DIRECTORY } from "../src/engine/geometryEngines";
+import {
+  ENGINE_STORAGE_DIRECTORY,
+  ENGINE_UPDATE_CHECK_INTERVAL_HOURS,
+  ENGINE_UPDATE_CHECK_STATE_KEY,
+} from "../src/engine/geometryEngines";
 import { NPM_REGISTRY } from "../src/engine/installer";
 import {
   GEOMETRY_ENGINE_PATH_SETTING,
@@ -203,6 +207,8 @@ describe("EngineInstallation.bml and the geometry engine catalog", () => {
     expect(property("localPathSettingKey")).toBe(GEOMETRY_ENGINE_PATH_SETTING);
     expect(property("registry")).toBe(NPM_REGISTRY);
     expect(property("storageDirectory")).toBe(ENGINE_STORAGE_DIRECTORY);
+    expect(property("updateCheckIntervalHours")).toBe(String(ENGINE_UPDATE_CHECK_INTERVAL_HOURS));
+    expect(property("updateCheckStateKey")).toBe(ENGINE_UPDATE_CHECK_STATE_KEY);
   });
 
   it("offers every known engine in the setting, the first as default", () => {
