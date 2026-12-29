@@ -137,7 +137,8 @@
     "vbump": "node scripts/vbump.mjs",
     "vbump:major": "node scripts/vbump.mjs major",
     "vbump:minor": "node scripts/vbump.mjs minor",
-    "vbump:patch": "node scripts/vbump.mjs patch"
+    "vbump:patch": "node scripts/vbump.mjs patch",
+    "deps:set": "node scripts/deps-set.mjs"
   },
   "dependencies": {
     "@blockml/core": "^1.4.7",

@@ -124,6 +124,9 @@ npm test             # Vitest
 npm run test:coverage
 npx blockml validate # the BML model in blocks/ is the source of truth
 npm run vbump:patch  # sets package.json and MachineBlocksExtension.bml together
+npm run deps:set -- core                 # list @blockml/core
+npm run deps:set -- toolchain 0.9.27     # other direct @blockml/* packages
+npm run deps:set -- mb-toolchain 3.0.6   # @machineblocks/cli and geometry-engine
 ```
 
 Run the add-on with the BlockML extension in an Extension Development Host:

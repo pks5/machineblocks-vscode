@@ -39,7 +39,10 @@
     Companions: `package.json` (manifest), `LICENSE` (Apache License 2.0), `src/` (TypeScript
     host and webview), `media/` (built webview bundle), `icons/machineblocks.png` (Marketplace
     icon), `scripts/vbump.mjs` (sets the extension version in `package.json` and
-    vscode:MachineBlocksExtension together), `test/` (Vitest, including a parity test between
+    vscode:MachineBlocksExtension together), `scripts/deps-set.mjs` (sets one dependency
+    family in `package.json`: `core` is `@blockml/core`, `toolchain` is the other direct
+    `@blockml/*` packages, `mb-toolchain` is `@machineblocks/cli` and
+    `@machineblocks/geometry-engine`), `test/` (Vitest, including a parity test between
     this model and `package.json`).
     ]]>
   </documentation>

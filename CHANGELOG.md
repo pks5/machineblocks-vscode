@@ -7,6 +7,9 @@
   git repository `https://github.com/pks5/machineblocks-vscode.git`.
 - `npm run vbump:patch` (and major/minor) sets the extension version in `package.json` and
   `MachineBlocksExtension.bml` together.
+- `npm run deps:set -- <family> [version]` sets one dependency family: `core` (`@blockml/core`),
+  `toolchain` (the other direct `@blockml/*` packages), and `mb-toolchain`
+  (`@machineblocks/cli` and `@machineblocks/geometry-engine`).
 - **Download** button in the lower left of the 3D view: a menu offers STL and 3MF. The preview
   title bar actions stay available.
 - `LICENSE` file with the Apache License 2.0 text.
